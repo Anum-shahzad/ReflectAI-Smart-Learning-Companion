@@ -8,6 +8,17 @@ const service = require('../services/learning');
 router.use(auth);
 
 router.get('/', handle(async (req, res) => res.json({ languages: await service.languages(req.user.id) })));
+router.get('/search', validate({ query: s.lectureSearch }), handle(async (req, res) => {
+  res.json(await service.search(req.user.id, req.valid.query));
+}));
+router.put('/lecture/:lectureId/bookmark', validate({ params: s.lectureParam }), handle(async (req, res) => {
+  await service.bookmark(req.user.id, req.valid.params.lectureId, true);
+  res.json({ bookmarked: true });
+}));
+router.delete('/lecture/:lectureId/bookmark', validate({ params: s.lectureParam }), handle(async (req, res) => {
+  await service.bookmark(req.user.id, req.valid.params.lectureId, false);
+  res.json({ bookmarked: false });
+}));
 router.get('/:langId/lectures', validate({ params: s.langParam }), handle(async (req, res) => {
   res.json(await service.lectures(req.user.id, req.valid.params.langId));
 }));

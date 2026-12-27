@@ -2,8 +2,11 @@ import { ErrorState } from './Feedback'
 import { errorMessage } from '../lib/errors'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
+import EvaluationResult from './EvaluationResult'
 
-export default function History() {
+export default function History({ onRetry }) {
+  const [openId, setOpenId] = useState(null)
+  const [detail, setDetail] = useState(null)
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
@@ -17,6 +20,18 @@ export default function History() {
       .finally(() => setLoading(false))
   }
   useEffect(load, [])
+
+  const toggle = async (id) => {
+    if (openId === id) return setOpenId(null)
+    setOpenId(id)
+    setDetail(null)
+    try {
+      const { data } = await api.get(`/evaluate/${id}`)
+      setDetail(data)
+    } catch (err) {
+      setError(errorMessage(err, 'Could not open this evaluation'))
+    }
+  }
 
   return (
     <div>
@@ -47,9 +62,10 @@ export default function History() {
                          : avg >= 65 ? 'text-warn bg-warn/10'
                                      : 'text-danger bg-danger/10'
           return (
-            <div key={item.id}
-                 className="glass-card px-6 py-4 flex items-center justify-between
-                            hover:border-muted2 transition-all duration-200 cursor-default">
+            <div key={item.id}>
+            <button onClick={() => toggle(item.id)} aria-expanded={openId === item.id}
+                 className="glass-card w-full text-left px-4 md:px-6 py-4 flex flex-wrap gap-2 items-center justify-between
+                            hover:border-muted2 transition-all duration-200">
               <div>
                 <div className="font-semibold text-sm mb-1">{item.topic}</div>
                 <div className="text-xs text-muted2 font-mono">
@@ -70,6 +86,21 @@ export default function History() {
                   Avg {avg}
                 </span>
               </div>
+            </button>
+            {openId === item.id && (
+              <div className="pt-3 pb-4">
+                {!detail || detail.id !== item.id ? <p className="text-muted text-sm">Loading…</p> : (
+                  <>
+                    <div className="glass-card p-4 mb-3">
+                      <h3 className="text-xs text-muted uppercase tracking-widest mb-2">What you wrote</h3>
+                      <p className="text-sm whitespace-pre-wrap">{detail.explanation}</p>
+                    </div>
+                    <EvaluationResult result={{ ...detail, accuracy: detail.accuracy_score, clarity: detail.clarity_score, depth: detail.depth_score, counted: undefined }} />
+                    {detail.lecture_id && <button onClick={() => onRetry(detail.lecture_id)} className="btn-primary px-5 py-2 text-sm">Explain it again</button>}
+                  </>
+                )}
+              </div>
+            )}
             </div>
           )
         })}

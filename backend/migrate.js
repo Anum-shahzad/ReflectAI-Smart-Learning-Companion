@@ -2,6 +2,46 @@
 require('dotenv').config();
 const mysql = require('mysql2/promise');
 
+const syncContent = require('./sync-content');
+
+const tables = [
+  `CREATE TABLE IF NOT EXISTS lecture_rubrics (
+     lecture_id INT PRIMARY KEY, source ENUM('authored','generated') NOT NULL, content_hash CHAR(64) NOT NULL,
+     objectives TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+     FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE CASCADE)`,
+  `CREATE TABLE IF NOT EXISTS exercises (
+     id INT PRIMARY KEY AUTO_INCREMENT, lecture_id INT NOT NULL, slug VARCHAR(100) NOT NULL UNIQUE,
+     type ENUM('mcq','output','debug','code','scenario') NOT NULL, concept VARCHAR(100) NOT NULL,
+     difficulty ENUM('beginner','intermediate','advanced') NOT NULL, position INT NOT NULL,
+     data TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
+     FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE CASCADE)`,
+  `CREATE TABLE IF NOT EXISTS exercise_attempts (
+     id INT PRIMARY KEY AUTO_INCREMENT, user_id INT NOT NULL, exercise_id INT NOT NULL,
+     response TEXT NOT NULL, score INT NOT NULL CHECK (score BETWEEN 0 AND 100), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+     KEY by_user (user_id, exercise_id),
+     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+     FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE)`,
+  // Seeing a solution or asking Mizu about an exercise
+  `CREATE TABLE IF NOT EXISTS exercise_help (
+     id INT PRIMARY KEY AUTO_INCREMENT, user_id INT NOT NULL, exercise_id INT NOT NULL,
+     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY by_user (user_id, exercise_id),
+     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+     FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE CASCADE)`,
+  `CREATE TABLE IF NOT EXISTS lecture_bookmarks (
+     user_id INT NOT NULL, lecture_id INT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+     PRIMARY KEY (user_id, lecture_id),
+     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+     FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE CASCADE)`,
+];
+
+// Columns added to existing tables. Old rows keep NULL, meaning "not linked to a lecture".
+const columns = [
+  ['evaluations', 'lecture_id', 'INT NULL, ADD FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE SET NULL'],
+  ['evaluations', 'rubric_hash', 'CHAR(64) NULL'],
+  ['evaluations', 'answer_hash', 'CHAR(64) NULL'],
+  ['chat_conversations', 'lecture_id', 'INT NULL, ADD FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE SET NULL'],
+];
+
 const checks = [
   ['evaluations', 'chk_eval_scores', 'accuracy_score BETWEEN 0 AND 100 AND clarity_score BETWEEN 0 AND 100 AND depth_score BETWEEN 0 AND 100'],
   ['quiz_results', 'chk_result_score', 'score BETWEEN 0 AND 100'],
@@ -42,6 +82,12 @@ async function migrate(db) {
   if (!(await has('chatbot_history', 'fk_history_owner'))) {
     await db.query('ALTER TABLE chatbot_history ADD CONSTRAINT fk_history_owner FOREIGN KEY (conversation_id, user_id) REFERENCES chat_conversations (id, user_id) ON DELETE CASCADE');
   }
+  for (const sql of tables) await db.query(sql);
+  for (const [table, column, definition] of columns) {
+    const [found] = await db.query(`SHOW COLUMNS FROM ${table} LIKE '${column}'`);
+    if (!found.length) await db.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+  await syncContent(db);
 }
 
 module.exports = migrate;

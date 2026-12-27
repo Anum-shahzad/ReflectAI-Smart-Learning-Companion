@@ -22,6 +22,29 @@ An AI-powered learning platform for students. ReflectAI combines structured lect
 - AI-generated smart notes from any topic
 - Self-evaluation system where AI scores your understanding
 - Analytics dashboard to track progress over time
+- Lecture search with course, level and bookmark filters
+- Practice exercises (multiple choice, output prediction, debugging, coding, scenarios)
+- Evaluation against each lecture's learning objectives
+- Mizu beside the lecture, aware of the lecture and the student's weak points
+- Topic mastery and next-step recommendations
+
+## How learning is measured
+
+- Only counted quiz, exercise and lecture-evaluation results change mastery. Reading, notes and chat do not.
+- An attempt counts if there was no earlier attempt on the same item in the last 20 hours, and no solution shown or Mizu hint asked for it in that time.
+- Scores are weighted: exercise 1, quiz 3, evaluation 3. Below a total weight of 3 a topic shows "Not enough evidence". Under 60% is "Needs review"; 80%+ with a weight of 4 or more is "Strong".
+- In lecture evaluations the AI only judges each objective. The server computes the scores, and credit requires a quote from the student's text.
+- Coding tests run in the student's browser, so those results are self-reported. Don't use them for marks.
+
+## Practice content
+
+Authored objectives and exercises live in `backend/content/` and load on `npm run db:setup` and `npm run db:migrate`.
+They cover lectures 2-5 of Python and JavaScript and still need an instructor's review.
+Other lectures get multiple-choice practice written by the AI when a student first presses "Start practice", then reused. A question is kept only if a second AI pass, without the answer key, picks the same option; none of them are reviewed by a person.
+To prepare them all in advance, run `npm run generate:practice` in `backend` (uses your Groq quota; safe to stop and run again).
+Other lectures get AI-written objectives the first time someone is evaluated on them (marked as unreviewed in the app).
+
+After changing the model or grading prompt, run `npm run check:grading` in `backend` (uses your Groq key).
 
 ---
 
@@ -100,4 +123,12 @@ CLIENT_URL=http://localhost:5173
 | GET | /api/evaluate/history | Yes | Past evaluations |
 | GET | /api/analytics | Yes | User progress data |
 | GET | /api/paths | Yes | Learning paths |
+| GET | /api/paths/search | Yes | Search and filter lectures |
+| PUT/DELETE | /api/paths/lecture/:id/bookmark | Yes | Add or remove a bookmark |
+| GET | /api/learning/overview | Yes | Mastery, recommendations, bookmarks |
+| GET | /api/learning/lecture/:id/exercises | Yes | Exercises without answers |
+| POST | /api/learning/lecture/:id/exercises | Yes | Create practice if a lecture has none |
+| POST | /api/learning/exercises/:id/attempt | Yes | Check an answer |
+| POST | /api/learning/exercises/:id/reveal | Yes | Show the solution |
+| GET | /api/evaluate/rubric/:lectureId | Yes | Objectives for a lecture |
 | GET | /api/health | No | Health check |

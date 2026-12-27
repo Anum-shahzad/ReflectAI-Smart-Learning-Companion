@@ -16,6 +16,7 @@ const PERCH_MAP = {
     { id: 'evaluate-main'    },
     { id: 'evaluate-results' },
   ],
+  home:     [{ fixedY: 144 }],
   history:  [{ id: 'history-main'  }],
   notes:    [
     { id: 'notes-main'    },

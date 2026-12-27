@@ -12,6 +12,9 @@ router.post('/', aiLimit, validate({ body: s.evaluation }), handle(async (req, r
   res.json(await service.evaluate(req.user.id, req.valid.body));
 }));
 router.get('/history', handle(async (req, res) => res.json({ history: await service.history(req.user.id) })));
+router.get('/rubric/:lectureId', validate({ params: s.lectureParam }), handle(async (req, res) => {
+  res.json(await service.objectives(req.valid.params.lectureId));
+}));
 router.get('/:id', validate({ params: s.idParam }), handle(async (req, res) => {
   res.json(await service.detail(req.user.id, req.valid.params.id));
 }));

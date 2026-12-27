@@ -11,7 +11,7 @@ const db = require('./config/db');
 const PORT = process.env.PORT || 5001;
 
 // Fail early with a clear message if the database is missing the latest changes
-db.query('SELECT token_version FROM users LIMIT 1')
+db.query('SELECT u.token_version, e.rubric_hash FROM users u LEFT JOIN evaluations e ON e.user_id = u.id LEFT JOIN exercise_help h ON h.user_id = u.id LIMIT 1')
   .then(() => app.listen(PORT, () => {
     console.log(`\n🚀  ReflectAI backend running on http://localhost:${PORT}`);
     console.log(`   Health: http://localhost:${PORT}/api/health\n`);

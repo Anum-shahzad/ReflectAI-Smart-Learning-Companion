@@ -25,7 +25,7 @@ module.exports = {
   notes: async (u) => (await rows('SELECT COUNT(*) AS notes_count FROM saved_notes WHERE user_id = ?', [u]))[0],
   // Unix seconds don't depend on the database server's time zone
   recentActivity: (u) => rows(
-    ['evaluations', 'quiz_results', 'saved_notes']
+    ['evaluations', 'quiz_results', 'saved_notes', 'exercise_attempts']
       .map(t => `SELECT UNIX_TIMESTAMP(created_at) AS at FROM ${t} WHERE user_id = ? AND created_at >= NOW() - INTERVAL 8 DAY`)
-      .join(' UNION ALL '), [u, u, u]),
+      .join(' UNION ALL '), [u, u, u, u]),
 };

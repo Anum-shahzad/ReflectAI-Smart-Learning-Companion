@@ -1,20 +1,10 @@
 import { errorMessage, showError } from '../lib/errors'
 import Markdown from './Markdown'
+import Select from './Select'
 import { useState, useEffect, useRef } from 'react'
 import api from '../api/axios'
 import MizuCharacter, { getMoodFromScore } from './MizuCharacter'
 
-
-const SUGGESTIONS = [
-  "Explain recursion with an example",
-  "What's the difference between TCP and UDP?",
-  "Help me understand Big O notation",
-  "What is a closure in JavaScript?",
-  "Explain gradient descent",
-  "What are pointers in C++?",
-  "How does React's useEffect work?",
-  "What is a neural network?",
-]
 
 export default function Chatbot() {
   const [messages,       setMessages]       = useState([])
@@ -150,7 +140,6 @@ export default function Chatbot() {
     }
   }
 
-  const useSuggestion = (s) => { setInput(s); inputRef.current?.focus() }
 
   if (histLoad) return (
     <div className="flex items-center justify-center h-64">
@@ -159,9 +148,9 @@ export default function Chatbot() {
   )
 
   return (
-    <div className="flex gap-6 h-[calc(100vh-160px)]">
+    <div className="flex gap-6 h-[calc(100vh-90px)] md:h-[calc(100vh-160px)]">
       {/* Left: Mizu panel */}
-      <div className="w-56 shrink-0 flex flex-col gap-4">
+      <div className="hidden md:flex w-56 shrink-0 flex-col gap-4">
         <div className="glass-card p-4 flex flex-col items-center gap-3 shrink-0">
           <MizuCharacter mood={mood} size={120} />
           <div className="text-center">
@@ -177,19 +166,6 @@ export default function Chatbot() {
             {mood === 'judgy' && "I see what's happening here."}
             {mood === 'concerned' && "Let me think about this…"}
             {mood === 'chaos' && "Okay this is fine. Everything is fine. 💀"}
-          </div>
-        </div>
-
-        {/* Quick suggestions */}
-        <div className="glass-card p-4 shrink-0">
-          <div className="text-[10px] font-mono text-muted2 uppercase tracking-widest mb-3">Quick Ask</div>
-          <div className="flex flex-col gap-1.5">
-            {SUGGESTIONS.slice(0, 4).map(s => (
-              <button key={s} onClick={() => useSuggestion(s)}
-                className="text-left text-xs text-muted hover:text-white py-1.5 px-2 rounded-lg hover:bg-white/5 transition-all leading-snug">
-                {s}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -223,12 +199,16 @@ export default function Chatbot() {
       </div>
 
       {/* Right: Chat area */}
-      <div className="flex-1 flex flex-col glass-card overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col glass-card overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div>
             <h2 className="font-semibold text-white">Chat with Mizu</h2>
-            <p className="text-xs text-muted">Session-based · responses powered by Groq</p>
+            <p className="text-xs text-muted">
+              {conversations.find(c => c.id === conversationId)?.lecture_title
+                ? `About: ${conversations.find(c => c.id === conversationId).lecture_title}`
+                : 'Your chats are saved'}
+            </p>
           </div>
           <div className="flex items-center gap-4">
             <button onClick={newChat}
@@ -242,6 +222,13 @@ export default function Chatbot() {
           </div>
         </div>
 
+        {conversations.length > 0 && (
+          <div className="md:hidden px-3 pt-3">
+            <Select label="Past chats" value={conversationId || ''} onChange={v => v && openConversation(Number(v))} className="!py-2"
+              options={[{ value: '', label: 'Past chats…' }, ...conversations.map(c => ({ value: c.id, label: c.title || 'New Chat' }))]} />
+          </div>
+        )}
+
         {/* Messages */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {messages.length === 0 && (
@@ -249,14 +236,6 @@ export default function Chatbot() {
               <div className="text-4xl mb-4">💬</div>
               <p className="text-muted font-medium">Start a conversation</p>
               <p className="text-muted2 text-sm mt-2 max-w-xs">Ask about any CS topic, get code help, or clarify your evaluation feedback</p>
-              <div className="flex flex-wrap gap-2 mt-6 justify-center">
-                {SUGGESTIONS.map(s => (
-                  <button key={s} onClick={() => useSuggestion(s)}
-                    className="text-xs px-3 py-1.5 rounded-full border border-border text-muted hover:text-white hover:border-accent/40 transition-all">
-                    {s}
-                  </button>
-                ))}
-              </div>
             </div>
           )}
 

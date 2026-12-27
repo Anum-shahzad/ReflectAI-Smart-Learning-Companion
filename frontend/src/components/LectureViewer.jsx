@@ -2,14 +2,16 @@ import { ErrorState } from './Feedback'
 import { errorMessage, showError } from '../lib/errors'
 import { iconUrl } from '../icons'
 import Markdown from './Markdown'
+import Exercises from './Exercises'
+import TutorPanel from './TutorPanel'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
 
-// ── Markdown renderer (preserved from original) ─────────────────────────────
-
+const optionText = (quiz, id, letter) =>
+  quiz.questions.find(q => q.id === id)?.[`option_${letter.toLowerCase()}`] || letter
 
 // ── Main component ───────────────────────────────────────────────────────────
-export default function LectureViewer({ lectureId, langId, onBack, onNavigateLecture }) {
+export default function LectureViewer({ lectureId, onBack, onNavigateLecture, onExplain }) {
   const [lecture,    setLecture]    = useState(null)
   const [siblings,   setSiblings]   = useState([])   // all lectures in this language
   const [prev,       setPrev]       = useState(null)
@@ -25,6 +27,9 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
   const [answers,    setAnswers]    = useState({})
   const [result,     setResult]     = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [tutorOpen,  setTutorOpen]  = useState(false)
+  const [exercise,   setExercise]   = useState(null) // the one Mizu is being asked about
+  const langId = lecture?.language_id
 
   // Reset and load whenever lectureId changes
   useEffect(() => {
@@ -79,6 +84,18 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
     finally { setCompleting(false) }
   }
 
+  const toggleBookmark = async () => {
+    const on = !lecture.bookmarked
+    try {
+      await api[on ? 'put' : 'delete'](`/paths/lecture/${lectureId}/bookmark`)
+      setLecture(l => ({ ...l, bookmarked: on }))
+    } catch (err) {
+      showError(err, 'Could not update your bookmark.')
+    }
+  }
+
+  const askMizu = (about = null) => { setExercise(about); setTutorOpen(true) }
+
   const openQuiz = async () => {
     try {
       const { data } = await api.get(`/paths/quiz/${lectureId}`)
@@ -108,7 +125,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
     <div className="flex h-full">
 
       {/* ── Left: lecture list sidebar ── */}
-      <aside className="w-56 shrink-0 border-r border-border flex flex-col overflow-hidden"
+      <aside className="hidden md:flex w-56 shrink-0 border-r border-border flex-col overflow-hidden"
         style={{ background: 'rgba(0,0,0,0.25)' }}>
 
         {/* Header */}
@@ -149,7 +166,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
       </aside>
 
       {/* ── Right: lecture content ── */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-w-0 overflow-y-auto">
         {loading ? (
           <div className="flex items-center justify-center h-64">
             <div className="w-6 h-6 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
@@ -157,7 +174,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
         ) : !lecture ? (
           <ErrorState message={loadError || 'Lecture not found'} onRetry={fetchLecture} />
         ) : (
-          <div className="max-w-3xl p-10">
+          <div className="max-w-3xl p-4 md:p-10">
 
             {/* Breadcrumb */}
             <div className="flex items-center gap-2 text-xs text-muted mb-5 flex-wrap">
@@ -165,7 +182,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
                 Learn
               </button>
               <span>/</span>
-              <span>{lecture.language_icon} {lecture.language_name}</span>
+              <button onClick={() => onBack && onBack(lecture.language_id)} className="hover:text-white transition">{lecture.language_name}</button>
               <span>/</span>
               <span className="text-white">{lecture.title}</span>
             </div>
@@ -177,10 +194,10 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
                   style={{ background:'rgba(255,45,120,0.1)', border:'1px solid rgba(255,45,120,0.3)', color:'#ff2d78' }}>
                   {lecture.difficulty_level}
                 </span>
-                {lecture.completed && (
+                {Boolean(lecture.completed) && (
                   <span className="text-xs px-2 py-0.5 rounded-full"
                     style={{ background:'rgba(0,200,150,0.1)', border:'1px solid rgba(0,200,150,0.3)', color:'#00c896' }}>
-                    ✓ Completed
+                    ✓ Read
                   </span>
                 )}
               </div>
@@ -189,9 +206,14 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
                 {!lecture.completed && (
                   <button onClick={markComplete} disabled={completing}
                     className="btn-primary px-5 py-2 text-sm disabled:opacity-50">
-                    {completing ? 'Saving…' : '✓ Mark as Complete'}
+                    {completing ? 'Saving…' : '✓ Mark as read'}
                   </button>
                 )}
+                <button onClick={toggleBookmark} aria-pressed={Boolean(lecture.bookmarked)} className="btn-ghost px-4 py-2 text-sm">
+                  {lecture.bookmarked ? '★ Bookmarked' : '☆ Bookmark'}
+                </button>
+                <button onClick={() => askMizu()} className="btn-ghost px-4 py-2 text-sm">💧 Ask Mizu</button>
+                <button onClick={() => onExplain(lectureId)} className="btn-ghost px-4 py-2 text-sm">⚡ Explain it back</button>
                 {lecture.youtube_link && (
                   <a href={lecture.youtube_link} target="_blank" rel="noreferrer"
                     className="px-5 py-2 rounded-lg text-sm font-medium border border-border text-muted hover:text-white hover:border-red-500/40 transition-all flex items-center gap-2">
@@ -285,15 +307,15 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
                     </p>
                     <div className="mt-5 space-y-1.5 text-left">
                       {result.results.map((r, i) => (
-                        <div key={i} className="flex items-center gap-3 text-xs">
+                        <div key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                           <span style={{ color: r.isRight ? '#00c896' : '#ff4d4f', fontWeight: 600 }}>
                             {r.isRight ? '✓' : '✗'}
                           </span>
                           <span className="text-muted">Q{i+1}:</span>
                           <span style={{ color: r.isRight ? '#00c896' : '#ff4d4f' }}>
-                            You answered {r.given}
+                            You answered: {optionText(quiz, r.id, r.given)}
                           </span>
-                          {!r.isRight && <span className="text-muted">(correct: {r.correct})</span>}
+                          {!r.isRight && <span className="text-muted">Correct: {optionText(quiz, r.id, r.correct)}</span>}
                         </div>
                       ))}
                     </div>
@@ -314,11 +336,11 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
                             const sel  = answers[q.id] === opt
                             return (
                               <label key={opt}
-                                className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                                className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all focus-within:ring-2 focus-within:ring-accent ${
                                   sel ? 'border-accent/60 bg-accent/10 text-white'
                                       : 'border-border text-muted hover:border-accent/30 hover:text-white'
                                 }`}>
-                                <input type="radio" name={`q_${q.id}`} className="hidden"
+                                <input type="radio" name={`q_${q.id}`} className="sr-only peer"
                                   onChange={() => setAnswers(a => ({ ...a, [q.id]: opt }))} />
                                 <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono font-semibold shrink-0 ${
                                   sel ? 'bg-accent text-white' : 'bg-white/5 text-muted'
@@ -338,6 +360,8 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
                 )}
               </div>
             )}
+
+            <Exercises lectureId={lectureId} onAskMizu={askMizu} />
 
             {/* Prev / Next navigation */}
             <div className="flex gap-3">
@@ -366,6 +390,10 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
           </div>
         )}
       </div>
+      {tutorOpen && lecture && (
+        <TutorPanel lecture={lecture} exercise={exercise} onClearExercise={() => setExercise(null)}
+          onClose={() => { setTutorOpen(false); setExercise(null) }} />
+      )}
     </div>
   )
 }

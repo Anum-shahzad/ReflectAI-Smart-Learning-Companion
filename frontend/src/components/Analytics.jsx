@@ -2,6 +2,7 @@ import { ErrorState } from './Feedback'
 import { errorMessage } from '../lib/errors'
 import { useState, useEffect, useRef } from 'react'
 import api from '../api/axios'
+import Mastery from './Mastery'
 
 function StatCard({ label, value, sub, color = '#d13a97' }) {
   return (
@@ -58,7 +59,7 @@ function SparkLine({ data, color = '#d13a97', width = 200, height = 50 }) {
   )
 }
 
-export default function Analytics() {
+export default function Analytics({ onOpenLecture }) {
   const [data,    setData]    = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -87,21 +88,23 @@ export default function Analytics() {
 
   return (
     <div>
-      <h1 className="font-serif text-2xl font-semibold mb-1">Analytics</h1>
-      <p className="text-muted text-sm mb-8">Your complete learning dashboard</p>
+      <h1 className="font-serif text-2xl font-semibold mb-1">Progress</h1>
+      <p className="text-muted text-sm mb-8">What your answers show, kept separate from how much you have used the app</p>
 
-      {/* Top stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8" data-mizu-perch="analytics-stats-row">
+      <Mastery onOpenLecture={onOpenLecture} />
+
+      <h2 className="font-semibold mb-3">Activity <span className="text-xs text-muted font-normal">· what you did, not what you know</span></h2>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8" data-mizu-perch="analytics-stats-row">
+        <StatCard label="Lectures read" value={progress.lectures_completed || 0} sub={`of ${progress.lectures_viewed || 0} opened`} color="#00c896"/>
         <StatCard label="Evaluations" value={evaluations.total_evaluations} sub="Total attempts" color="#d13a97"/>
-        <StatCard label="Lectures Done" value={progress.lectures_completed || 0} sub={`of ${progress.lectures_viewed || 0} viewed`} color="#00c896"/>
-        <StatCard label="Quizzes Taken" value={quizzes.quizzes_taken || 0} sub={`Avg score: ${quizzes.avg_quiz_score || 0}%`} color="#f59e0b"/>
-        <StatCard label="Notes Saved" value={notes.notes_count || 0} sub="Total notes" color="#8b2fc9"/>
+        <StatCard label="Quizzes taken" value={quizzes.quizzes_taken || 0} sub={`${quizzes.attempts || 0} attempts`} color="#f59e0b"/>
+        <StatCard label="Notes saved" value={notes.notes_count || 0} sub="Total notes" color="#8b2fc9"/>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         {/* Score averages */}
          <div className="glass-card p-6" data-mizu-perch="analytics-scoretrend">
-         <h2 className="font-semibold text-white mb-5">Average Scores</h2>
+         <h2 className="font-semibold text-white mb-5">Evaluation scores (all topics)</h2>
           {evaluations.total_evaluations > 0 ? (
             <>
               <MiniBar label="Accuracy" value={evaluations.avg_accuracy} color="#d13a97"/>
@@ -172,7 +175,7 @@ export default function Analytics() {
         {/* Activity + quiz summary */}
         <div className="space-y-4">
            <div className="glass-card p-6" data-mizu-perch="analytics-weekly">
-           <h2 className="font-semibold text-white mb-4">Weekly Activity</h2>
+           <h2 className="font-semibold text-white mb-4">Study activity, last 7 days</h2>
             {activity?.some(a => a.count > 0) ? (
               <div className="flex items-end gap-2 h-16">
                 {activity.slice(-7).map((a, i) => {
@@ -180,7 +183,7 @@ export default function Analytics() {
                   const pct = (a.count / max) * 100
                   return (
                     <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <div className="w-full rounded-sm transition-all" title={`${a.count} activities`}
+                      <div className="w-full rounded-sm transition-all" title={`${a.count} answers and saved notes`}
                         style={{ height: `${a.count ? Math.max(4, pct * 0.48) : 1}px`, background: 'linear-gradient(135deg,#d13a97,#8b2fc9)', opacity: 0.7 + pct * 0.003 }}/>
                       <span className="text-[9px] text-muted">{new Date(`${a.day}T00:00`).toLocaleDateString('en', { weekday: 'short' }).slice(0,1)}</span>
                     </div>
@@ -193,7 +196,7 @@ export default function Analytics() {
           </div>
 
           <div className="glass-card p-6">
-            <h2 className="font-semibold text-white mb-4">Quiz Performance</h2>
+            <h2 className="font-semibold text-white mb-4">Best quiz scores</h2>
             {quizzes.quizzes_taken > 0 ? (
               <div className="space-y-3">
                 <MiniBar label="Average Score" value={quizzes.avg_quiz_score} color="#f59e0b"/>

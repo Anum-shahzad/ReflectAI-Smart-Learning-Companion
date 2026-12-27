@@ -1,6 +1,8 @@
 import { showError } from '../lib/errors'
 import { iconUrl } from '../icons'
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { SearchControls, SearchResults, NO_FILTERS, isFiltering } from './LectureSearch'
 import api from '../api/axios'
 
   // Each key must be the EXACT lowercase language name from the database.
@@ -52,24 +54,34 @@ function matchCategory(langName) {
   return { label: 'More', color: '#888', keys: [] }
 }
 
-export default function Learn({ onOpenLecture, selectedLangId }) {
+export default function Learn({ onOpenLecture, selectedLangId, onSelectLang }) {
   const [languages, setLanguages]   = useState([])
   const [loading,   setLoading]     = useState(true)
-  // "home" view vs "language selected" view
-  const [activeLang,   setActiveLang]   = useState(null)   // full lang object
   const [lectures,     setLectures]     = useState([])
   const [loadingLecs,  setLoadingLecs]  = useState(false)
+  const [params, setParams] = useSearchParams()
+
+  // The open course and the search filters live in the address, so Back and refresh work
+  const activeLang = languages.find(l => l.id === selectedLangId) || null
+  const filters = Object.fromEntries(Object.keys(NO_FILTERS).map(k => [k, params.get(k) || '']))
+  const setFilters = (next) => setParams(prev => {
+    const p = new URLSearchParams(prev)
+    for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k)
+    return p
+  }, { replace: true })
 
   useEffect(() => { fetchLanguages() }, [])
 
-  // If parent passes a selectedLangId (e.g. navigating back to same language),
-  // reopen that language once languages are loaded
   useEffect(() => {
-    if (selectedLangId && languages.length > 0 && !activeLang) {
-      const lang = languages.find(l => l.id === selectedLangId)
-      if (lang) openLanguage(lang)
-    }
-  }, [selectedLangId, languages])
+    if (!activeLang) return
+    let live = true
+    setLoadingLecs(true)
+    api.get(`/paths/${activeLang.id}/lectures`)
+      .then(({ data }) => { if (live) setLectures(data.lectures || []) })
+      .catch(err => showError(err, 'Could not load these lectures.'))
+      .finally(() => { if (live) setLoadingLecs(false) })
+    return () => { live = false; setLectures([]) }
+  }, [activeLang?.id])
 
   const fetchLanguages = async () => {
     try {
@@ -81,22 +93,8 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
     finally { setLoading(false) }
   }
 
-  const openLanguage = async (lang) => {
-    setActiveLang(lang)
-    setLoadingLecs(true)
-    try {
-      const { data } = await api.get(`/paths/${lang.id}/lectures`)
-      setLectures(data.lectures || [])
-    } catch (err) {
-      showError(err, 'Could not load these lectures.')
-    }
-    finally { setLoadingLecs(false) }
-  }
-
-  const backToHome = () => {
-    setActiveLang(null)
-    setLectures([])
-  }
+  const openLanguage = (lang) => onSelectLang(lang.id)
+  const backToHome = () => onSelectLang(null)
 
   // ── HOME: category grid like W3Schools ─────────────────────────────────────
   if (!activeLang) {
@@ -120,11 +118,14 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
     if (rest.length) grouped.push({ label: 'More', color: '#888', langs: rest })
 
     return (
-       <div data-mizu-perch="learn-main" className="p-10">
+       <div data-mizu-perch="learn-main" className="p-4 md:p-10">
         <h1 className="font-serif text-2xl font-semibold mb-2">Learn</h1>
-          <p className="text-muted text-sm mb-8">
-          Structured tutorials — click any language to start learning
+          <p className="text-muted text-sm mb-6">
+          Search for a topic, or pick a course to start from the beginning
         </p>
+
+          <SearchControls filters={filters} languages={languages} onChange={setFilters} />
+          {isFiltering(filters) ? <SearchResults filters={filters} onOpenLecture={onOpenLecture} /> : (
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10 mt-4">
           {grouped.map(cat => (
@@ -178,6 +179,7 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
             </div>
           ))}
         </div>
+          )}
       </div>
     )
   }
@@ -188,7 +190,7 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
     <div className="flex h-full">
 
       {/* Left lecture list sidebar */}
-      <aside className="w-56 shrink-0 border-r border-border flex flex-col overflow-hidden"
+      <aside className="w-full md:w-56 shrink-0 border-r border-border flex flex-col overflow-hidden"
         style={{ background: 'rgba(0,0,0,0.25)' }}>
 
         {/* Language header */}
@@ -258,7 +260,7 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
       </aside>
 
       {/* Right: pick a topic prompt */}
-      <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
+      <div className="hidden md:flex flex-1 flex-col items-center justify-center p-12 text-center">
         <div className="mb-5">
     <img
       src={iconUrl(activeLang.icon)}

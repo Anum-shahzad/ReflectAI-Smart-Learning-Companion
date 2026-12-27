@@ -9,7 +9,9 @@
     "test": "node --test --test-concurrency=1",
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test:unit": "node --test test/ai.test.js test/analytics.test.js"
+    "test:unit": "node --test test/ai.test.js test/analytics.test.js test/learning.test.js test/content.test.js",
+    "generate:practice": "node scripts/generate-practice.js",
+    "check:grading": "node scripts/check-grading.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -11,6 +11,7 @@ const chatRoutes      = require('./routes/chat');
 const pathsRoutes     = require('./routes/paths');
 const analyticsRoutes = require('./routes/analytics');
 const mizuRoutes = require('./routes/mizu');
+const learningRoutes = require('./routes/learning');
 
 const app  = express();
 
@@ -37,6 +38,7 @@ app.use('/api/chat',      chatRoutes);
 app.use('/api/paths',     pathsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/mizu',      mizuRoutes);
+app.use('/api/learning',  learningRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });

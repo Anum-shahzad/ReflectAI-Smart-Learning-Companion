@@ -3,7 +3,7 @@ import { showError } from '../lib/errors'
 import { mizuReact } from '../hooks/useMizu'
 import React, { useState } from 'react'
 import { useAuth }    from '../context/AuthContext'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import Evaluate       from '../components/Evaluate'
 import History        from '../components/History'
@@ -13,15 +13,17 @@ import Chatbot        from '../components/Chatbot'
 import Learn          from '../components/Learn'
 import LectureViewer  from '../components/LectureViewer'
 import MizuFloat      from '../components/MizuFloat'
+import Home           from '../components/Home'
 
 
 const NAV = [
   {
     group: 'MAIN',
     items: [
+      { id: 'home',      icon: '🏠', label: 'Home'      },
       { id: 'evaluate',  icon: '⚡', label: 'Evaluate'  },
       { id: 'history',   icon: '📋', label: 'History'   },
-      { id: 'analytics', icon: '📊', label: 'Analytics' },
+      { id: 'analytics', icon: '📊', label: 'Progress'  },
     ],
   },
   {
@@ -76,12 +78,16 @@ export default function Dashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const [tab,       setTab]       = useState('evaluate')
+  // The screen, course and lecture live in the address, so refresh and Back behave
+  const [params, setParams] = useSearchParams()
+  const tab = NAV.some(g => g.items.some(i => i.id === params.get('tab'))) ? params.get('tab') : 'home'
+  const lectureId = Number(params.get('lecture')) || null
+  const langId = Number(params.get('lang')) || null
+  const go = (next, extra = {}) => setParams(
+    Object.fromEntries(Object.entries({ tab: next, ...extra }).filter(([, v]) => v)))
   const [mizuEnabled, setMizuEnabled] = useState(
   () => localStorage.getItem('reflectai_mizu') !== 'off'
 )
-  const [lectureId, setLectureId] = useState(null)   // null = show Learn home/lang picker
-  const [langId, setLangId] = useState(null)
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768)
   const [sidebarBtnHover, setSidebarBtnHover] = useState(false)
   const handleLogout = async () => {
@@ -89,26 +95,12 @@ export default function Dashboard() {
     catch (err) { showError(err, 'Could not sign out. Please try again.') }
   }
 
-  // Clicking a sidebar nav item — go to that section, clear lecture state
   const handleNavTo = (id) => {
-    setTab(id)
-    setLectureId(null)
-    setLangId(null)
+    go(id)
     if (window.innerWidth < 768) setSidebarOpen(false)
   }
-
-  // User clicks a lecture from Learn's language panel or from LectureViewer prev/next
-  const handleOpenLecture = (lId, lngId) => {
-    setLectureId(lId)
-    if (lngId) setLangId(lngId)
-    setTab('learn')
-  }
-
-  // "← All Languages" clicked inside LectureViewer
-  const handleBackToLearn = () => {
-    setLectureId(null)
-    // keep langId so Learn re-opens that language's panel
-  }
+  const handleOpenLecture = (lecture, lang) => go('learn', { lecture, lang: lang || langId })
+  const handleExplain = (lecture) => go('evaluate', { lecture })
 
   // Whether the current view needs the full height without padding
   // (both Learn's language panel and LectureViewer use edge-to-edge layout)
@@ -138,6 +130,8 @@ export default function Dashboard() {
           <div style={{ position: 'relative' }}>
             <button
               onClick={() => setSidebarOpen(o => !o)}
+              aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+              aria-expanded={sidebarOpen}
               onMouseEnter={() => setSidebarBtnHover(true)}
               onMouseLeave={() => setSidebarBtnHover(false)}
               className="flex items-center justify-center rounded-md hover:bg-white/[0.06] transition-colors shrink-0"
@@ -198,9 +192,8 @@ export default function Dashboard() {
           </span>
         </div>
         <div
-          className="flex items-center cursor-pointer"
+          className="flex items-center"
           style={{ gap: NAVBAR_GAP_USER, marginTop: NAVBAR_VERTICAL_NUDGE }}
-          onClick={handleLogout}
         >
           <div
             className="rounded-full flex items-center justify-center font-bold text-white shrink-0"
@@ -217,12 +210,13 @@ export default function Dashboard() {
             <div className="font-semibold" style={{ fontSize: USERNAME_FONT_SIZE }}>
               {user?.name}
             </div>
-            <div
-              className="text-muted2"
+            <button
+              onClick={handleLogout}
+              className="block text-muted hover:text-white underline"
               style={{ fontSize: SIGNOUT_FONT_SIZE, marginTop: USER_TEXT_LINE_GAP }}
             >
               Sign out
-            </div>
+            </button>
           </div>
         </div>
       </nav>
@@ -252,9 +246,12 @@ export default function Dashboard() {
         {!sidebarOpen && <div className="mt-3" />}
 
         {section.items.map(n => (
-          <div
+          <button
             key={n.id}
-            className={`sidebar-item ${tab === n.id ? 'active' : ''}`}
+            type="button"
+            aria-current={tab === n.id ? 'page' : undefined}
+            aria-label={n.label}
+            className={`sidebar-item w-full text-left ${tab === n.id ? 'active' : ''}`}
             onClick={() => handleNavTo(n.id)}
             title={!sidebarOpen ? n.label : undefined}
             style={{
@@ -269,7 +266,7 @@ export default function Dashboard() {
                 {n.label}
               </span>
             )}
-          </div>
+          </button>
         ))}
       </div>
     ))}
@@ -282,23 +279,26 @@ export default function Dashboard() {
           style={{ height: `calc(100vh - ${NAVBAR_HEIGHT}px)` }}
         >
 
-          <ErrorBoundary key={tab}>
-          {tab === 'evaluate'  && <Evaluate />}
-          {tab === 'history'   && <History />}
-          {tab === 'analytics' && <Analytics />}
+          <ErrorBoundary key={`${tab}-${lectureId || ''}`}>
+          {tab === 'home'      && <Home name={user?.name} onOpenLecture={handleOpenLecture} onBrowse={() => go('learn')} />}
+          {tab === 'evaluate'  && <Evaluate initialLectureId={lectureId} />}
+          {tab === 'history'   && <History onRetry={handleExplain} />}
+          {tab === 'analytics' && <Analytics onOpenLecture={handleOpenLecture} />}
           {tab === 'notes'     && <NotesGenerator />}
           {tab === 'chatbot'   && <Chatbot />}
           {tab === 'settings'  && <Settings user={user} mizuEnabled={mizuEnabled} onToggleMizu={handleToggleMizu} />}
           {tab === 'learn' && (
             lectureId
               ? <LectureViewer
+                  key={lectureId}
                   lectureId={lectureId}
-                  langId={langId}
-                  onBack={handleBackToLearn}
+                  onBack={(lang) => go('learn', { lang: typeof lang === 'number' ? lang : null })}
                   onNavigateLecture={handleOpenLecture}
+                  onExplain={handleExplain}
                 />
               : <Learn
                   selectedLangId={langId}
+                  onSelectLang={(lang) => go('learn', { lang })}
                   onOpenLecture={handleOpenLecture}
                 />
           )}

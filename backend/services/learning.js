@@ -25,6 +25,16 @@ async function lecture(userId, id) {
   return { lecture: found, prev: siblings[i - 1] || null, next: siblings[i + 1] || null };
 }
 
+const SEARCH_PAGE = 20;
+async function search(userId, filters) {
+  return { ...(await repo.search(userId, filters, SEARCH_PAGE)), page: filters.page, page_size: SEARCH_PAGE };
+}
+
+async function bookmark(userId, id, on) {
+  if (!(await repo.lectureExists(id))) throw notFound('Lecture');
+  await (on ? repo.bookmark : repo.unbookmark)(userId, id);
+}
+
 async function complete(userId, id) {
   if (!(await repo.lectureExists(id))) throw notFound('Lecture');
   await repo.markComplete(userId, id);
@@ -55,4 +65,4 @@ async function submit(userId, quizId, answers) {
   return { score, correct, total: key.length, results };
 }
 
-module.exports = { languages, lectures, lecture, complete, quiz, submit };
+module.exports = { languages, lectures, lecture, search, bookmark, complete, quiz, submit };

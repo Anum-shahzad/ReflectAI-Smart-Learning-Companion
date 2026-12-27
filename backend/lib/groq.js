@@ -16,4 +16,17 @@ async function complete(options) {
   }
 }
 
-module.exports = { complete };
+// Asks for JSON and checks it. One retry, because a model occasionally returns a malformed answer.
+async function completeJSON(messages, parse, temperature = 0) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const raw = await complete({ messages, temperature, response_format: { type: 'json_object' } });
+    try {
+      return parse(raw);
+    } catch (err) {
+      console.error('Unusable AI answer:', err.message);
+    }
+  }
+  throw new AppError(502, 'The AI could not answer just now. Please try again.');
+}
+
+module.exports = { complete, completeJSON };

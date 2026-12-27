@@ -2,10 +2,14 @@ import { errorMessage } from '../lib/errors'
 import { useState, useRef, useEffect } from 'react'
 import api from '../api/axios'
 import { mizuReact } from '../hooks/useMizu'
+import EvaluationResult from './EvaluationResult'
+import LecturePicker from './LecturePicker'
 
 const STEPS = ['Enter topic', 'Write explanation', 'Get AI feedback']
 
-export default function Evaluate() {
+export default function Evaluate({ initialLectureId = null }) {
+  const [mode,         setMode]         = useState('lecture') // 'lecture' | 'free'
+  const [lectureId,    setLectureId]    = useState(initialLectureId)
   const [topic,        setTopic]        = useState('')
   const [explanation,  setExplanation]  = useState('')
   const [step,         setStep]         = useState(0)
@@ -105,7 +109,8 @@ export default function Evaluate() {
   const submit = async () => {
     if (isRecording) stopRecording()
 
-    if (!topic.trim())                    { setError('Please enter a topic');                    return }
+    if (mode === 'lecture' && !lectureId) { setError('Choose a course and a lecture');            return }
+    if (mode === 'free' && !topic.trim()) { setError('Please enter a topic');                    return }
     if (explanation.trim().length < 30)   { setError('Write at least a couple of sentences');    return }
     setError('')
     setLoading(true)
@@ -119,12 +124,13 @@ export default function Evaluate() {
     }, 900)
 
     try {
-      const { data } = await api.post('/evaluate', { topic, explanation })
+      const { data } = await api.post('/evaluate',
+        mode === 'lecture' ? { lecture_id: lectureId, explanation } : { topic, explanation })
       setResult(data)
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
       const avg = Math.round(((data.accuracy || 0) + (data.clarity || 0) + (data.depth || 0)) / 3)
       mizuReact('eval_result', {
-        topic,
+        topic: topic || 'a lecture',
         accuracy: data.accuracy || 0,
         clarity:  data.clarity  || 0,
         depth:    data.depth    || 0,
@@ -144,7 +150,7 @@ export default function Evaluate() {
   const reset = () => {
     stopRecording()
     finalTextRef.current = ''
-    setTopic(''); setExplanation(''); setStep(0); setResult(null); setError(''); setMicError('')
+    setTopic(''); setExplanation(''); setStep(0); setLectureId(null); setResult(null); setError(''); setMicError('')
   }
 
   useEffect(() => () => stopRecording(), [])
@@ -152,10 +158,10 @@ export default function Evaluate() {
   return (
     <div>
       <h1 className="font-serif text-2xl font-semibold mb-1">Evaluate a Concept</h1>
-      <p className="text-muted text-sm mb-8">Explain what you know — our AI will score your conceptual depth</p>
+      <p className="text-muted text-sm mb-8">Explain it in your own words and see what you have covered</p>
 
       {/* Input card */}
-      <div className="glass-card p-7 mb-6" data-mizu-perch="evaluate-main">
+      <div className="glass-card p-4 md:p-7 mb-6" data-mizu-perch="evaluate-main">
 
         {/* Step indicator */}
         <div className="flex gap-0 mb-7">
@@ -169,26 +175,41 @@ export default function Evaluate() {
                    style={i === step ? { background: 'linear-gradient(135deg,#d13a97,#8b2fc9)' } : {}}>
                 {i < step ? '✓' : i + 1}
               </div>
-              <span className={`text-sm font-medium ${i === step ? 'text-white' : 'text-muted2'}`}>{s}</span>
+              <span className={`hidden sm:inline text-sm font-medium ${i === step ? 'text-white' : 'text-muted2'}`}>{s}</span>
               {i < STEPS.length - 1 && <div className="flex-1 h-px bg-border mx-2" />}
             </div>
           ))}
         </div>
 
-        {/* Topic */}
+        <div className="flex gap-2 mb-4" role="group" aria-label="What to evaluate">
+          {[['lecture', 'A course lecture'], ['free', 'Any other topic']].map(([id, label]) => (
+            <button key={id} aria-pressed={mode === id} onClick={() => { setMode(id); setResult(null); setError(''); setStep(0) }}
+              className={`text-sm px-3 py-1.5 rounded-lg border ${mode === id ? 'border-accent bg-accent/10 text-white' : 'border-border text-muted'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {mode === 'lecture'
+          ? <LecturePicker lectureId={lectureId} onChange={(id, title) => { setLectureId(id); setTopic(title || ''); setResult(null) }} />
+          : (
         <div className="relative mb-4">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted2">🔍</span>
           <input id="mizuTopicInput"
                  value={topic}
                  onChange={e => { setTopic(e.target.value); setStep(e.target.value ? 1 : 0) }}
+                 aria-label="Topic" maxLength={200}
                  placeholder="e.g. Photosynthesis, Newton's Second Law, Binary Search..."
                  className="form-input pl-10" />
         </div>
+
+          )}
 
         {/* Explanation textarea */}
         <div className="relative mb-1">
           <textarea
             id="mizuExplainInput"
+            aria-label="Your explanation" maxLength={5000}
             value={explanation}
             onChange={e => {
               setExplanation(e.target.value)
@@ -228,7 +249,7 @@ export default function Evaluate() {
         )}
 
         {/* Bottom bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="text-xs text-muted2 font-mono">{explanation.length} characters</span>
 
@@ -284,124 +305,13 @@ export default function Evaluate() {
             <span className="text-xs text-muted uppercase tracking-widest font-semibold">Evaluation complete</span>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <ScoreCard label="Accuracy" value={result.accuracy}  color="#d13a97" barClass="bg-brand-grad" />
-            <ScoreCard label="Clarity"  value={result.clarity}   color="#00c896" barClass="bg-teal" />
-            <ScoreCard label="Depth"    value={result.depth}     color="#ffb020" barClass="bg-warn" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            <div className="glass-card p-5">
-              <div className="text-xs text-muted uppercase tracking-widest font-semibold mb-3 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-warn" />
-                Missing Concepts
-              </div>
-              <div>
-                {(result.missing_concepts || []).length > 0
-                  ? result.missing_concepts.map(c => <span key={c} className="concept-tag-missing">⚠ {c}</span>)
-                  : <span className="concept-tag-covered">✓ None detected</span>}
-              </div>
-            </div>
-            <div className="glass-card p-5">
-              <div className="text-xs text-muted uppercase tracking-widest font-semibold mb-3 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-danger" />
-                Misconceptions
-              </div>
-              <div>
-                {(result.misconceptions || []).length > 0
-                  ? result.misconceptions.map(c => <span key={c} className="concept-tag-misconception">✗ {c}</span>)
-                  : <span className="concept-tag-covered">✓ None detected</span>}
-              </div>
-            </div>
-          </div>
-
-          {result.coverage?.length > 0 && (
-            <div className="glass-card p-6 mb-4">
-              <div className="text-xs text-muted uppercase tracking-widest font-semibold mb-5 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                Concept Coverage Breakdown
-              </div>
-              {result.coverage.map(c => {
-                const colMap = { covered: '#00c896', partial: '#ffb020', missing: '#ff4d4f' }
-                return (
-                  <div key={c.concept} className="mb-4">
-                    <div className="flex justify-between text-sm mb-1.5">
-                      <span className="font-medium">{c.concept}</span>
-                      <span className="font-mono text-muted text-xs">{c.percentage}%</span>
-                    </div>
-                    <div className="h-1.5 bg-border rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all duration-1000"
-                           style={{ width: `${c.percentage}%`, background: colMap[c.status] || '#666' }} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-
-          <div className="glass-card p-6 mb-6">
-            <div className="flex items-center gap-2 mb-4">
-              <span>🎓</span>
-              <div className="text-xs text-muted uppercase tracking-widest font-semibold">Academic Feedback</div>
-            </div>
-            <p className="text-[#ddd] text-sm leading-relaxed italic border-l-2 border-accent pl-4 mb-5">
-              {result.academic_feedback}
-            </p>
-            {result.revision_notes?.length > 0 && (
-              <div className="bg-accent/5 border border-accent/15 rounded-xl p-4">
-                <div className="text-xs text-accent uppercase tracking-widest font-semibold mb-3">
-                  Simplified Revision Notes
-                </div>
-                {result.revision_notes.map((n, i) => (
-                  <div key={i} className="flex gap-2.5 text-sm text-muted mb-2">
-                    <span className="text-accent mt-0.5 shrink-0">→</span>
-                    <span>{n}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <EvaluationResult result={result} />
 
           <button onClick={reset} className="btn-primary px-6 py-2.5 text-sm">
             ← New Evaluation
           </button>
         </div>
       )}
-    </div>
-  )
-}
-
-function ScoreCard({ label, value, color, barClass }) {
-  const [displayed, setDisplayed] = useState(0)
-
-  useEffect(() => {
-    let current = 0
-    const step = value / 60
-    const timer = setInterval(() => {
-      current = Math.min(current + step, value)
-      setDisplayed(Math.floor(current))
-      if (current >= value) clearInterval(timer)
-    }, 16)
-    return () => clearInterval(timer)
-  }, [value])
-
-  const badge = value >= 80 ? { cls: 'text-teal bg-teal/10', txt: '↑ Excellent' }
-              : value >= 65 ? { cls: 'text-teal bg-teal/10', txt: '↑ Good' }
-                            : { cls: 'text-danger bg-danger/10', txt: '↓ Needs work' }
-
-  return (
-    <div className="glass-card p-5">
-      <div className="text-xs text-muted uppercase tracking-widest font-semibold mb-2.5">{label}</div>
-      <div>
-        <span className="font-serif text-4xl font-semibold" style={{ color }}>{displayed}</span>
-        <span className="text-muted text-sm ml-1">/100</span>
-      </div>
-      <span className={`inline-flex items-center text-xs font-semibold mt-2 px-2 py-0.5 rounded-full ${badge.cls}`}>
-        {badge.txt}
-      </span>
-      <div className="h-1 bg-border rounded-full mt-3 overflow-hidden">
-        <div className={`score-bar ${barClass}`} style={{ width: `${value}%` }} />
-      </div>
     </div>
   )
 }
