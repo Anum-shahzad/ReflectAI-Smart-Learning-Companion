@@ -1,3 +1,6 @@
+import { ErrorBoundary } from '../components/Feedback'
+import { showError } from '../lib/errors'
+import { mizuReact } from '../hooks/useMizu'
 import React, { useState } from 'react'
 import { useAuth }    from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
@@ -79,15 +82,19 @@ export default function Dashboard() {
 )
   const [lectureId, setLectureId] = useState(null)   // null = show Learn home/lang picker
   const [langId, setLangId] = useState(null)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768)
   const [sidebarBtnHover, setSidebarBtnHover] = useState(false)
-  const handleLogout = () => { logout(); navigate('/') }
+  const handleLogout = async () => {
+    try { await logout(); navigate('/') }
+    catch (err) { showError(err, 'Could not sign out. Please try again.') }
+  }
 
   // Clicking a sidebar nav item — go to that section, clear lecture state
   const handleNavTo = (id) => {
     setTab(id)
     setLectureId(null)
     setLangId(null)
+    if (window.innerWidth < 768) setSidebarOpen(false)
   }
 
   // User clicks a lecture from Learn's language panel or from LectureViewer prev/next
@@ -226,7 +233,7 @@ export default function Dashboard() {
 
         {/* ── Left sidebar nav ── */}
          <aside
-  className="border-r border-border bg-card/50 sticky overflow-y-auto shrink-0 flex flex-col"
+  className={`border-r border-border overflow-y-auto shrink-0 flex flex-col ${sidebarOpen ? 'fixed z-40 bg-card md:sticky md:bg-card/50' : 'sticky bg-card/50'}`}
   style={{
     width: sidebarOpen ? 256 : 50,
     top: NAVBAR_HEIGHT,
@@ -271,10 +278,11 @@ export default function Dashboard() {
         {/* ── Main content ── */}
         {/* Learn tab gets no padding — its child components manage their own layout */}
         <main
-          className={`flex-1 overflow-y-auto ${isFullBleed ? '' : 'p-10'}`}
+          className={`flex-1 min-w-0 overflow-y-auto ${isFullBleed ? '' : 'p-4 md:p-10'}`}
           style={{ height: `calc(100vh - ${NAVBAR_HEIGHT}px)` }}
         >
 
+          <ErrorBoundary key={tab}>
           {tab === 'evaluate'  && <Evaluate />}
           {tab === 'history'   && <History />}
           {tab === 'analytics' && <Analytics />}
@@ -294,37 +302,35 @@ export default function Dashboard() {
                   onOpenLecture={handleOpenLecture}
                 />
           )}
+          </ErrorBoundary>
         </main>
       </div>
 
-       {tab !== 'chatbot' && mizuEnabled && <MizuFloat activeTab={tab} />}
+       {tab !== 'chatbot' && mizuEnabled && <div className="hidden md:block"><MizuFloat activeTab={tab} /></div>}
     </div>
   )
 }
 
 function Settings({ user, mizuEnabled, onToggleMizu }) {
   const [hovered, setHovered] = React.useState(false)
+  const { updateName } = useAuth()
+  const [name, setName] = React.useState(user?.name || '')
+  const [status, setStatus] = React.useState('')
+
+  const saveName = async () => {
+    try {
+      await updateName(name)
+      setStatus('Saved.')
+    } catch (err) {
+      setStatus(err.response?.data?.error || 'Could not save.')
+    }
+  }
 
   const handleToggleHover = async (entering) => {
     setHovered(entering)
     if (entering && mizuEnabled) {
       // Mizu reacts dramatically when user hovers the off button
-      try {
-        const token = localStorage.getItem('reflectai_token')
-        if (!token) return
-        const res = await fetch('/api/mizu/react', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({ trigger: 'mizu_toggle_hover', data: {} }),
-        })
-        const { line } = await res.json()
-        if (line && window.__mizuBus) {
-          window.__mizuBus.emit({ line, mood: 'concerned' })
-        }
-      } catch (_) {}
+      mizuReact('mizu_toggle_hover')
     }
   }
 
@@ -339,13 +345,14 @@ function Settings({ user, mizuEnabled, onToggleMizu }) {
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-mono text-muted uppercase tracking-wider mb-2">Name</label>
-              <input defaultValue={user?.name} className="form-input" />
+              <input value={name} onChange={e => setName(e.target.value)} maxLength={100} className="form-input" />
             </div>
             <div>
               <label className="block text-xs font-mono text-muted uppercase tracking-wider mb-2">Email</label>
               <input defaultValue={user?.email} className="form-input" disabled style={{ opacity: 0.6 }} />
             </div>
-            <button className="btn-primary px-6 py-2.5 text-sm">Save changes</button>
+            <button onClick={saveName} className="btn-primary px-6 py-2.5 text-sm">Save changes</button>
+            {status && <p className="text-xs text-muted">{status}</p>}
           </div>
         </div>
 
@@ -401,7 +408,7 @@ function Settings({ user, mizuEnabled, onToggleMizu }) {
           <div className="space-y-2 text-sm text-muted">
             <p>Version 2.0 — Learn Edition</p>
             <p>Built for CS, Engineering & AI students</p>
-            <p className="text-xs text-muted2 mt-3">Powered by Groq · llama-3.3-70b-versatile</p>
+            <p className="text-xs text-muted2 mt-3">Powered by Groq · openai/gpt-oss-120b</p>
           </div>
         </div>
 

@@ -56,12 +56,12 @@ const FEATURES = [
   },
   {
     title: 'Chat with Mizu',
-    body: 'Your AI learning companion, running on Llama 3.3 70B. Ask about recursion, closures, Big O — get a real explanation, code included.',
+    body: 'Your AI learning companion, running on GPT-OSS 120B. Ask about recursion, closures, Big O — get a real explanation, code included.',
     icon: <path d="M12 8v13M8 5a3 3 0 1 1 4 3 3 3 0 1 1 4-3" />,
   },
   {
     title: 'Structured Learning Paths',
-    body: 'Python to Java to Rust — ordered lectures per language, each with progress tracking and a quiz at the end to prove it stuck.',
+    body: 'Python to React to SQL — ordered lectures per topic, with progress tracking so you know where you left off.',
     icon: (
       <>
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />

@@ -9,7 +9,7 @@ An AI-powered learning platform for students. ReflectAI combines structured lect
 **Frontend** — React 18, Vite, Tailwind CSS, React Router, Axios  
 **Backend** — Node.js, Express.js  
 **Database** — MySQL  
-**AI** — Groq SDK (Llama 3.3 70B)  
+**AI** — Groq SDK (GPT-OSS 120B)  
 **Auth** — JWT, bcrypt  
 
 ---
@@ -25,41 +25,14 @@ An AI-powered learning platform for students. ReflectAI combines structured lect
 
 ---
 
-## Project Structure
+## Project layout
 
-```
-ReflectAI/
-├── backend/
-│   ├── config/db.js
-│   ├── middleware/auth.js
-│   ├── routes/
-│   │   ├── auth.js
-│   │   ├── chat.js
-│   │   ├── notes.js
-│   │   ├── evaluate.js
-│   │   ├── analytics.js
-│   │   └── paths.js
-│   ├── server.js
-│   └── package.json
-├── frontend/
-│   ├── src/
-│   │   ├── api/axios.js
-│   │   ├── context/AuthContext.jsx
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── index.html
-│   └── package.json
-├── database/
-│   ├── schema.sql
-│   ├── html_lectures_seed.sql
-│   └── java_lectures_seed.sql
-├── .env.example
-└── README.md
-```
+Backend requests go `routes` (HTTP and validation) → `services` (rules and transactions) → `repositories` (SQL).
 
----
+## Install and test
+
+Use Node 22 (see `.nvmrc`) and run `npm ci` in `backend` and `frontend`, which installs exactly what the lockfiles list.
+`npm test` in either folder runs its tests. The backend tests need MySQL running and use their own temporary database.
 
 ## Setup
 
@@ -71,10 +44,7 @@ ReflectAI/
 
 ### Database
 
-1. Start Apache and MySQL from the XAMPP Control Panel
-2. Open phpMyAdmin at `http://localhost/phpmyadmin`
-3. Create a new database named `reflectai`
-4. Import `database/schema.sql`, then the two seed files
+Start MySQL in XAMPP, fill in `backend/.env`, then in `backend` run `npm ci` and `npm run db:setup`. It only runs on an empty database. On an existing database, run `npm run db:migrate` instead.
 
 ### Backend
 
@@ -82,7 +52,7 @@ ReflectAI/
 cd backend
 cp .env.example .env
 # Fill in your values in .env
-npm install
+npm ci
 npm run dev
 ```
 
@@ -90,7 +60,7 @@ npm run dev
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

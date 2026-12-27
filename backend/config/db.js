@@ -1,27 +1,22 @@
 const mysql = require('mysql2/promise');
-require('dotenv').config();
+const connection = require('./connection');
 
-const pool = mysql.createPool({
-  host:     process.env.DB_HOST     || 'localhost',
-  port:     process.env.DB_PORT     || 3306,
-  user:     process.env.DB_USER     || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME     || 'reflectai',
-  waitForConnections: true,
-  connectionLimit:    10,
-  queueLimit:         0,
-});
+const pool = mysql.createPool({ ...connection, waitForConnections: true, connectionLimit: 10, queueLimit: 0 });
 
-// Test connection on startup
-(async () => {
+// Runs every query in `work` as one unit: all of them are saved, or none
+pool.withTransaction = async (work) => {
+  const conn = await pool.getConnection();
   try {
-    const conn = await pool.getConnection();
-    console.log('✅  MySQL connected');
-    conn.release();
+    await conn.beginTransaction();
+    const result = await work(conn);
+    await conn.commit();
+    return result;
   } catch (err) {
-    console.error('❌  MySQL connection failed:', err.message);
-    console.error('    Make sure XAMPP is running and the reflectai DB exists.');
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
   }
-})();
+};
 
 module.exports = pool;

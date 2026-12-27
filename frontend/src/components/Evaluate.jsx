@@ -1,3 +1,4 @@
+import { errorMessage } from '../lib/errors'
 import { useState, useRef, useEffect } from 'react'
 import api from '../api/axios'
 import { mizuReact } from '../hooks/useMizu'
@@ -132,7 +133,7 @@ export default function Evaluate() {
         strengths:      data.strengths      || [],
       })
     } catch (err) {
-      setError(err.response?.data?.error || 'Evaluation failed. Check your OpenAI key in backend .env')
+      setError(errorMessage(err, 'Evaluation failed. Please try again.'))
       setStep(1)
     } finally {
       clearInterval(interval)

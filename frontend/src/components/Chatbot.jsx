@@ -1,20 +1,9 @@
+import { errorMessage, showError } from '../lib/errors'
+import Markdown from './Markdown'
 import { useState, useEffect, useRef } from 'react'
 import api from '../api/axios'
 import MizuCharacter, { getMoodFromScore } from './MizuCharacter'
 
-function renderMarkdown(text) {
-  if (!text) return ''
-  return text
-    .replace(/```(\w+)?\n([\s\S]+?)```/gm, (_, lang, code) =>
-      `<pre style="background:#0d0d0d;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:14px;margin:8px 0;overflow-x:auto"><code style="font-family:'DM Mono',monospace;font-size:12px;color:#4ade80;white-space:pre">${code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</code></pre>`)
-    .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:2px 6px;font-family:DM Mono,monospace;font-size:12px;color:#f9a8d4">$1</code>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:#fff;font-weight:600">$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em style="color:#f9a8d4">$1</em>')
-    .replace(/^### (.+)$/gm, '<div style="font-size:14px;font-weight:600;color:#fff;margin:10px 0 4px">$1</div>')
-    .replace(/^## (.+)$/gm,  '<div style="font-size:15px;font-weight:700;color:#fff;margin:12px 0 6px">$1</div>')
-    .replace(/^\- (.+)$/gm,  '<div style="display:flex;gap:8px;margin:3px 0"><span style="color:#ff2d78;margin-top:2px">▸</span><span>$1</span></div>')
-    .replace(/\n\n/g, '<br/>')
-}
 
 const SUGGESTIONS = [
   "Explain recursion with an example",
@@ -48,7 +37,9 @@ export default function Chatbot() {
       const convos = data.conversations || []
       setConversations(convos)
       if (convos.length) await openConversation(convos[0].id)
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not load your chats.')
+    }
     finally { setHistLoad(false) }
   }
 
@@ -57,8 +48,9 @@ export default function Chatbot() {
     try {
       const { data } = await api.get('/chat/history', { params: { conversation_id: id } })
       setMessages((data.history || []).map(h => ({ role: h.role, content: h.message, ts: h.created_at })))
-    } catch {
+    } catch (err) {
       setMessages([])
+      showError(err, 'Could not open this chat.')
     }
     setMood('idle')
   }
@@ -74,8 +66,7 @@ export default function Chatbot() {
     setMood('concerned')
 
     try {
-      const history = messages.slice(-20)
-      const { data } = await api.post('/chat', { message: msg, history, conversation_id: conversationId })
+      const { data } = await api.post('/chat', { message: msg, conversation_id: conversationId })
       const aiMsg = { role: 'assistant', content: data.reply, ts: new Date().toISOString() }
       setMessages(prev => [...prev, aiMsg])
 
@@ -86,7 +77,9 @@ export default function Chatbot() {
         try {
           const refreshed = await api.get('/chat/conversations')
           setConversations(refreshed.data.conversations || [])
-        } catch {}
+        } catch (err) {
+          showError(err, 'Could not refresh the chat list.')
+        }
       }
 
       // Pick mood based on response length/content
@@ -104,7 +97,7 @@ export default function Chatbot() {
     } catch (err) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: "Mizu crashed into a wall. Try again. 💀",
+        content: errorMessage(err, 'Mizu crashed into a wall. Try again. 💀'),
         ts: new Date().toISOString(), error: true
       }])
       setMood('chaos')
@@ -122,7 +115,9 @@ export default function Chatbot() {
       setConversationId(null)
       setMessages([])
       setMood('idle')
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not clear your chats.')
+    }
   }
 
   // Deletes a single conversation from the list (e.g. hovering a past chat)
@@ -136,7 +131,9 @@ export default function Chatbot() {
         setMessages([])
         setMood('idle')
       }
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not delete this chat.')
+    }
   }
 
   // Starts a real new conversation thread server-side, switches to it
@@ -148,7 +145,9 @@ export default function Chatbot() {
       setMessages([])
       setMood('idle')
       inputRef.current?.focus()
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not start a new chat.')
+    }
   }
 
   const useSuggestion = (s) => { setInput(s); inputRef.current?.focus() }
@@ -280,7 +279,7 @@ export default function Chatbot() {
                   ? { background: 'linear-gradient(135deg,#d13a97,#8b2fc9)' }
                   : { background: '#1e1e1e', border: '1px solid #2e2e2e' }}>
                 {msg.role === 'assistant' ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }} />
+                  <div><Markdown>{msg.content}</Markdown></div>
                 ) : (
                   <span>{msg.content}</span>
                 )}

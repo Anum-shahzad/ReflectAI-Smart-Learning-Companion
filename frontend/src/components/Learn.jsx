@@ -1,3 +1,5 @@
+import { showError } from '../lib/errors'
+import { iconUrl } from '../icons'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
 
@@ -73,7 +75,9 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
     try {
       const { data } = await api.get('/paths')
       setLanguages(data.languages || [])
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not load the courses.')
+    }
     finally { setLoading(false) }
   }
 
@@ -83,7 +87,9 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
     try {
       const { data } = await api.get(`/paths/${lang.id}/lectures`)
       setLectures(data.lectures || [])
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not load these lectures.')
+    }
     finally { setLoadingLecs(false) }
   }
 
@@ -139,7 +145,7 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
                          
                         <span className="shrink-0" style={{ width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                         <img
-                             src={`/src/assets/icons/${lang.icon}`}
+                             src={iconUrl(lang.icon)}
                              alt={lang.name}
                              style={{ width: 22, height: 22, objectFit: 'contain' }}
                           />
@@ -193,7 +199,7 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
           </button>
           <div className="flex items-center gap-2">
              <img
-    src={`/src/assets/icons/${activeLang.icon}`}
+    src={iconUrl(activeLang.icon)}
     alt={activeLang.name}
     style={{ width: 28, height: 28, objectFit: 'contain' }}
   />
@@ -255,7 +261,7 @@ export default function Learn({ onOpenLecture, selectedLangId }) {
       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
         <div className="mb-5">
     <img
-      src={`/src/assets/icons/${activeLang.icon}`}
+      src={iconUrl(activeLang.icon)}
       alt={activeLang.name}
       style={{ width: 64, height: 64, objectFit: 'contain' }}
     />

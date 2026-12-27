@@ -1,19 +1,23 @@
 const jwt = require('jsonwebtoken');
+const users = require('../repositories/users');
+const { COOKIE, endSession } = require('../config/session');
 
-module.exports = function authMiddleware(req, res, next) {
-  const authHeader = req.headers['authorization'];
+module.exports = async function authMiddleware(req, res, next) {
+  const reject = () => { endSession(res); res.status(401).json({ error: 'Please sign in again' }); };
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided' });
+  let decoded;
+  try {
+    decoded = jwt.verify(req.cookies?.[COOKIE] || '', process.env.JWT_SECRET, { algorithms: ['HS256'] });
+  } catch {
+    return reject();
   }
 
-  const token = authHeader.split(' ')[1];
-
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;   // { id, name, email }
+    const user = await users.findById(decoded.id);
+    if (!user || user.token_version !== decoded.v) return reject();
+    req.user = user;
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    next(err);
   }
 };

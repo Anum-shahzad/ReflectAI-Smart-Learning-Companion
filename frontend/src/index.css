@@ -158,3 +158,16 @@
 .prose-custom h2 { font-size: 1.05rem; font-weight: 700; color: #fff; margin: 1.4rem 0 0.6rem; padding-bottom: 0.4rem; border-bottom: 1px solid #2e2e2e; }
 .prose-custom h3 { font-size: 0.95rem; font-weight: 600; color: #fff; margin: 1rem 0 0.4rem; }
 .prose-custom h1 { font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0 0 1rem; background: linear-gradient(135deg,#d13a97,#8b2fc9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.md > * + * { margin-top: .75em; }
+.md h1, .md h2, .md h3 { color: #fff; font-weight: 700; margin-top: 1.25em; }
+.md h1 { font-size: 1.35rem; } .md h2 { font-size: 1.15rem; border-bottom: 1px solid #2e2e2e; padding-bottom: .35em; } .md h3 { font-size: 1rem; }
+.md strong { color: #fff; }
+.md ul { list-style: disc; padding-left: 1.4em; } .md ol { list-style: decimal; padding-left: 1.4em; }
+.md li::marker { color: #ff2d78; }
+.md a { color: #f9a8d4; text-decoration: underline; }
+.md code { font-family: 'DM Mono', monospace; font-size: .85em; color: #f9a8d4; background: rgba(255,255,255,.06); border-radius: 4px; padding: 2px 5px; }
+.md pre { background: #0d0d0d; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 14px; overflow-x: auto; }
+.md pre code { color: #4ade80; background: none; padding: 0; white-space: pre; }
+.md table { display: block; overflow-x: auto; border-collapse: collapse; }
+.md th, .md td { border: 1px solid #2e2e2e; padding: 6px 12px; }

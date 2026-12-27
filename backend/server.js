@@ -1,43 +1,23 @@
 require('dotenv').config();
-const express = require('express');
-const cors    = require('cors');
 
-const authRoutes      = require('./routes/auth');
-const evaluateRoutes  = require('./routes/evaluate');
-const notesRoutes     = require('./routes/notes');
-const chatRoutes      = require('./routes/chat');
-const pathsRoutes     = require('./routes/paths');
-const analyticsRoutes = require('./routes/analytics');
-const mizuRoutes = require('./routes/mizu');
-
-const app  = express();
+const secret = process.env.JWT_SECRET || '';
+if (!secret || (process.env.NODE_ENV === 'production' && secret.length < 32)) {
+  console.error('Set JWT_SECRET in .env (at least 32 random characters in production).');
+  process.exit(1);
+}
+if (secret.length < 32) console.warn('JWT_SECRET is short. Use 32+ random characters before deploying.');
+const app = require('./app');
+const db = require('./config/db');
 const PORT = process.env.PORT || 5001;
 
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
-app.use(express.json({ limit: '50kb' }));
-
-app.use('/api/auth',      authRoutes);
-app.use('/api/evaluate',  evaluateRoutes);
-app.use('/api/notes',     notesRoutes);
-app.use('/api/chat',      chatRoutes);
-app.use('/api/paths',     pathsRoutes);
-app.use('/api/analytics', analyticsRoutes);
-app.use('/api/mizu',      mizuRoutes);
-
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
-app.use((req, res) => {
-  res.status(404).json({ error: `Route ${req.method} ${req.path} not found` });
-});
-
-app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  res.status(500).json({ error: 'Internal server error' });
-});
-
-app.listen(PORT, () => {
-  console.log(`\n🚀  ReflectAI backend running on http://localhost:${PORT}`);
-  console.log(`   Health: http://localhost:${PORT}/api/health\n`);
-});
+// Fail early with a clear message if the database is missing the latest changes
+db.query('SELECT token_version FROM users LIMIT 1')
+  .then(() => app.listen(PORT, () => {
+    console.log(`\n🚀  ReflectAI backend running on http://localhost:${PORT}`);
+    console.log(`   Health: http://localhost:${PORT}/api/health\n`);
+  }))
+  .catch((err) => {
+    console.error('Database not ready:', err.message);
+    console.error('Start MySQL, then run: npm run db:migrate (or db:setup for an empty database)');
+    process.exit(1);
+  });

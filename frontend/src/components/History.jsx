@@ -1,3 +1,5 @@
+import { ErrorState } from './Feedback'
+import { errorMessage } from '../lib/errors'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
 
@@ -6,12 +8,15 @@ export default function History() {
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState('')
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true)
+    setError('')
     api.get('/evaluate/history')
       .then(({ data }) => setHistory(data.history))
-      .catch(() => setError('Failed to load history'))
+      .catch((err) => setError(errorMessage(err, 'Failed to load history')))
       .finally(() => setLoading(false))
-  }, [])
+  }
+  useEffect(load, [])
 
   return (
     <div>
@@ -25,9 +30,7 @@ export default function History() {
         </div>
       )}
 
-      {error && (
-        <div className="px-4 py-3 rounded-lg bg-danger/10 border border-danger/25 text-red-400 text-sm">{error}</div>
-      )}
+      {error && <ErrorState message={error} onRetry={load} />}
 
       {!loading && !error && history.length === 0 && (
           <div className="glass-card p-16 text-center" data-mizu-perch="history-main">

@@ -1,30 +1,10 @@
+import { errorMessage, showError } from '../lib/errors'
+import Markdown from './Markdown'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
 import MizuCharacter from './MizuCharacter'
 import { mizuReact } from '../hooks/useMizu'
 
-// Minimal markdown renderer
-function renderMarkdown(text) {
-  if (!text) return ''
-  return text
-    .replace(/^### (.+)$/gm, '<h3 class="text-base font-semibold text-white mt-5 mb-2">$1</h3>')
-    .replace(/^## (.+)$/gm,  '<h2 class="text-lg font-semibold text-white mt-6 mb-3 pb-2" style="border-bottom:1px solid #2e2e2e">$1</h2>')
-    .replace(/^# (.+)$/gm,   '<h1 class="text-xl font-bold text-white mt-4 mb-4">$1</h1>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em class="text-pink-300">$1</em>')
-    .replace(/`([^`]+)`/g, '<code class="bg-white/5 border border-white/10 rounded px-1.5 py-0.5 text-xs font-mono text-pink-300">$1</code>')
-    .replace(/```(\w+)?\n([\s\S]+?)```/gm, (_, lang, code) =>
-      `<pre class="bg-[#0d0d0d] border border-white/10 rounded-xl p-4 my-3 overflow-x-auto"><code class="text-sm font-mono text-green-300">${code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</code></pre>`)
-    .replace(/^\- (.+)$/gm,   '<li class="flex gap-2 text-sm text-[#aaaaaa] my-0.5"><span class="text-pink-400 mt-1 shrink-0">▸</span><span>$1</span></li>')
-    .replace(/^\d+\. (.+)$/gm,'<li class="text-sm text-[#aaaaaa] my-0.5 ml-4 list-decimal">$1</li>')
-    .replace(/\|(.+)\|/g, m => {
-      const cells = m.split('|').filter(Boolean).map(c => c.trim())
-      if (cells.every(c => /^-+$/.test(c))) return ''
-      return '<tr>' + cells.map(c => `<td class="border border-white/10 px-3 py-2 text-sm text-[#aaaaaa]">${c}</td>`).join('') + '</tr>'
-    })
-    .replace(/(<tr>[\s\S]+?<\/tr>)/g, '<table class="w-full border-collapse my-3">$1</table>')
-    .replace(/\n\n/g, '<br/><br/>')
-}
 
 export default function NotesGenerator() {
   const [topic,     setTopic]     = useState('')
@@ -44,7 +24,9 @@ export default function NotesGenerator() {
     try {
       const { data } = await api.get('/notes')
       setSavedNotes(data.notes || [])
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not load your saved notes.')
+    }
   }
 
   const generate = async () => {
@@ -57,7 +39,7 @@ export default function NotesGenerator() {
        
       mizuReact('notes_generated', { topic })
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to generate notes')
+      setError(errorMessage(err, 'Failed to generate notes'))
       
     } finally {
       setLoading(false)
@@ -71,8 +53,8 @@ export default function NotesGenerator() {
       await api.post('/notes/save', { topic_name: topic, generated_content: content })
       setSaved(true); fetchSaved()
        
-    } catch {
-      setError('Failed to save note')
+    } catch (err) {
+      showError(err, 'Failed to save note')
     } finally {
       setSaving(false)
     }
@@ -83,27 +65,35 @@ export default function NotesGenerator() {
       await api.delete(`/notes/${id}`)
       setSavedNotes(n => n.filter(x => x.id !== id))
       if (viewNote?.id === id) setViewNote(null)
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not delete this note.')
+    }
   }
 
   const openNote = async (id) => {
     try {
       const { data } = await api.get(`/notes/${id}`)
       setViewNote(data)
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not open this note.')
+    }
   }
 
   const exportPDF = () => {
-    const win = window.open('', '_blank')
-    win.document.write(`
-      <html><head><title>${topic} Notes</title>
-      <style>body{font-family:Georgia,serif;max-width:800px;margin:40px auto;color:#111;line-height:1.7}
+    const body = document.querySelector('.md')
+    const win = body && window.open('', '_blank')
+    if (!win) return
+    win.opener = null
+    // textContent and cloned nodes only: nothing here is parsed as HTML
+    win.document.title = `${viewNote?.topic_name || topic} Notes`
+    const style = win.document.createElement('style')
+    style.textContent = `body{font-family:Georgia,serif;max-width:800px;margin:40px auto;color:#111;line-height:1.7}
       h1{color:#d13a97}h2{border-bottom:2px solid #eee;padding-bottom:8px}
       code{background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:13px}
-      pre{background:#1a1a1a;color:#00ff88;padding:16px;border-radius:8px;overflow:auto}
-      </style></head><body>${renderMarkdown(viewNote?.generated_content || content)}</body></html>
-    `)
-    win.document.close()
+      pre{background:#1a1a1a;color:#00ff88;padding:16px;border-radius:8px;white-space:pre-wrap}pre code{background:none}
+      table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}`
+    win.document.head.appendChild(style)
+    win.document.body.appendChild(win.document.importNode(body, true))
     win.print()
   }
 
@@ -129,7 +119,7 @@ export default function NotesGenerator() {
           {/* Input */}
             <div className="glass-card p-6" data-mizu-perch="notes-main">
             <label className="block text-xs font-mono text-muted uppercase tracking-widest mb-3">Topic Name</label>
-            <div className="flex gap-3">
+            <div className="flex flex-col md:flex-row gap-3">
               <input
                 value={topic}
                 onChange={e => { setTopic(e.target.value); setSaved(false) }}
@@ -137,7 +127,7 @@ export default function NotesGenerator() {
                 placeholder="e.g. Binary Search Trees, React Hooks, TCP/IP..."
                 className="form-input flex-1"
               />
-              <button onClick={generate} disabled={loading || !topic.trim()} className="btn-primary px-6 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button onClick={generate} disabled={loading || !topic.trim()} className="btn-primary px-6 py-3 md:py-0 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"/>
@@ -178,9 +168,7 @@ export default function NotesGenerator() {
                 </div>
               </div>
               <div
-                className="prose-custom leading-relaxed text-[#aaaaaa]"
-                dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }}
-              />
+                className="prose-custom leading-relaxed text-[#aaaaaa]"><Markdown>{content}</Markdown></div>
             </div>
           )}
 
@@ -209,8 +197,7 @@ export default function NotesGenerator() {
                   <button onClick={() => deleteNote(viewNote.id)} className="px-4 py-2 rounded-lg text-sm text-danger border border-danger/30 hover:bg-danger/10 transition-all">🗑 Delete</button>
                 </div>
               </div>
-              <div className="leading-relaxed text-[#aaaaaa]"
-                dangerouslySetInnerHTML={{ __html: renderMarkdown(viewNote.generated_content) }} />
+              <div className="leading-relaxed text-[#aaaaaa]"><Markdown>{viewNote.generated_content}</Markdown></div>
             </div>
           ) : (
             <div>

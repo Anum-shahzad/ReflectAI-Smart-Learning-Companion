@@ -15,8 +15,8 @@ export default function Register() {
   const submit = async (e) => {
     e.preventDefault()
     setError('')
-    if (form.password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (form.password.length < 8) {
+      setError('Password must be at least 8 characters')
       return
     }
     setLoading(true)
@@ -63,7 +63,7 @@ export default function Register() {
           <div>
             <label className="block text-xs font-medium text-muted uppercase tracking-wider mb-2">Password</label>
             <input name="password" type="password" required value={form.password} onChange={handle}
-                   placeholder="Min. 6 characters" className="form-input" />
+                   placeholder="Min. 8 characters" className="form-input" />
           </div>
 
           <button type="submit" disabled={loading}

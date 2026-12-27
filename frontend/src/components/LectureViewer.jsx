@@ -1,28 +1,11 @@
+import { ErrorState } from './Feedback'
+import { errorMessage, showError } from '../lib/errors'
+import { iconUrl } from '../icons'
+import Markdown from './Markdown'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
 
 // ── Markdown renderer (preserved from original) ─────────────────────────────
-function renderMarkdown(text) {
-  if (!text) return ''
-  return text
-    .replace(/```(\w+)?\n([\s\S]+?)```/gm, (_, lang, code) =>
-      `<pre style="background:#0a0a0f;border:1px solid rgba(255,45,120,0.15);border-radius:12px;padding:18px;margin:14px 0;overflow-x:auto">
-        <div style="font-family:DM Mono,monospace;font-size:11px;color:rgba(255,45,120,0.6);margin-bottom:8px;text-transform:uppercase;letter-spacing:.1em">${lang || 'code'}</div>
-        <code style="font-family:'DM Mono',monospace;font-size:13px;color:#4ade80;white-space:pre;display:block;line-height:1.7">${code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</code></pre>`)
-    .replace(/^### (.+)$/gm, '<h3 style="font-size:15px;font-weight:600;color:#fff;margin:18px 0 8px">$1</h3>')
-    .replace(/^## (.+)$/gm,  '<h2 style="font-size:17px;font-weight:700;color:#fff;margin:24px 0 10px;padding-bottom:8px;border-bottom:1px solid #2e2e2e">$1</h2>')
-    .replace(/^# (.+)$/gm,   '<h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 16px;background:linear-gradient(135deg,#d13a97,#8b2fc9);-webkit-background-clip:text;-webkit-text-fill-color:transparent">$1</h1>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:#fff;font-weight:600">$1</strong>')
-    .replace(/`([^`]+)`/g,    '<code style="background:rgba(255,45,120,0.08);border:1px solid rgba(255,45,120,0.2);border-radius:5px;padding:2px 7px;font-family:DM Mono,monospace;font-size:12px;color:#ff6eb0">$1</code>')
-    .replace(/^\- (.+)$/gm,   '<div style="display:flex;gap:10px;margin:5px 0;color:#aaa;font-size:14px"><span style="color:#ff2d78;flex-shrink:0;margin-top:2px">▸</span><span>$1</span></div>')
-    .replace(/^\|(.+)\|$/gm, row => {
-      const cells = row.split('|').filter(Boolean).map(c => c.trim())
-      if (cells.every(c => /^-+$/.test(c))) return ''
-      return '<tr>' + cells.map(c => `<td style="border:1px solid #2e2e2e;padding:8px 12px;font-size:13px;color:#aaa">${c}</td>`).join('') + '</tr>'
-    })
-    .replace(/(<tr>[\s\S]+?<\/tr>)/g, m => `<table style="width:100%;border-collapse:collapse;margin:12px 0">${m}</table>`)
-    .replace(/\n\n/g, '<br/>')
-}
 
 
 // ── Main component ───────────────────────────────────────────────────────────
@@ -37,6 +20,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
   // Quiz state
   const [quizPrompt, setQuizPrompt] = useState(false)  // show "take a quiz?" banner
   const [showQuiz,   setShowQuiz]   = useState(false)
+  const [loadError,  setLoadError]  = useState('')
   const [quiz,       setQuiz]       = useState(null)
   const [answers,    setAnswers]    = useState({})
   const [result,     setResult]     = useState(null)
@@ -59,6 +43,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
 
   const fetchLecture = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const { data } = await api.get(`/paths/lecture/${lectureId}`)
       setLecture(data.lecture)
@@ -66,7 +51,10 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
       setNext(data.next)
       // Show quiz prompt at bottom if this lecture has a quiz
       if (data.lecture?.quiz_id) setQuizPrompt(true)
-    } catch {}
+    } catch (err) {
+      setLecture(null)
+      setLoadError(errorMessage(err, 'Could not load this lecture.'))
+    }
     finally { setLoading(false) }
   }
 
@@ -74,7 +62,9 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
     try {
       const { data } = await api.get(`/paths/${langId}/lectures`)
       setSiblings(data.lectures || [])
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not load the lecture list.')
+    }
   }
 
   const markComplete = async () => {
@@ -83,7 +73,9 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
       await api.post(`/paths/lecture/${lectureId}/complete`)
       setLecture(l => ({ ...l, completed: true }))
       setSiblings(s => s.map(lec => lec.id === lectureId ? { ...lec, completed: true } : lec))
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not mark this lecture complete.')
+    }
     finally { setCompleting(false) }
   }
 
@@ -93,19 +85,21 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
       setQuiz(data)
       setShowQuiz(true)
       setQuizPrompt(false)
-    } catch {
-      alert('No quiz available for this lecture yet.')
+    } catch (err) {
+      showError(err, 'Could not open the quiz.')
     }
   }
 
   const submitQuiz = async () => {
     if (Object.keys(answers).length < quiz.questions.length)
-      return alert('Please answer all questions before submitting.')
+      return showError(null, 'Please answer all questions before submitting.')
     setSubmitting(true)
     try {
       const { data } = await api.post(`/paths/quiz/${quiz.quiz_id}/submit`, { answers })
       setResult(data)
-    } catch {}
+    } catch (err) {
+      showError(err, 'Could not submit the quiz.')
+    }
     finally { setSubmitting(false) }
   }
 
@@ -125,7 +119,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
           </button>
           {lecture && (
             <div className="flex items-center gap-2">
-              <span className="text-2xl">{lecture.language_icon}</span>
+              <img src={iconUrl(lecture.language_icon)} alt="" className="w-6 h-6" />
               <span className="text-sm font-semibold text-white">{lecture.language_name}</span>
             </div>
           )}
@@ -161,7 +155,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
             <div className="w-6 h-6 border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
           </div>
         ) : !lecture ? (
-          <div className="text-muted text-center py-20">Lecture not found</div>
+          <ErrorState message={loadError || 'Lecture not found'} onRetry={fetchLecture} />
         ) : (
           <div className="max-w-3xl p-10">
 
@@ -209,10 +203,7 @@ export default function LectureViewer({ lectureId, langId, onBack, onNavigateLec
 
             {/* Lecture body */}
             <div className="glass-card p-7 mb-6">
-              <div className="leading-relaxed text-[14px]"
-                dangerouslySetInnerHTML={{ __html: renderMarkdown(
-                  lecture.content || '## Content coming soon\n\nThis lecture is being prepared.'
-                ) }} />
+              <div className="leading-relaxed text-[14px]"><Markdown>{lecture.content || '## Content coming soon\n\nThis lecture is being prepared.'}</Markdown></div>
             </div>
 
             {/* YouTube recommendation (after content) */}

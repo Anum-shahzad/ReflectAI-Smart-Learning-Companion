@@ -1,3 +1,5 @@
+import { ErrorState } from './Feedback'
+import { errorMessage } from '../lib/errors'
 import { useState, useEffect, useRef } from 'react'
 import api from '../api/axios'
 
@@ -29,8 +31,8 @@ function MiniBar({ label, value, max = 100, color = '#d13a97' }) {
 function SparkLine({ data, color = '#d13a97', width = 200, height = 50 }) {
   if (!data || data.length < 2) return <div style={{ width, height }} className="flex items-center justify-center text-muted text-xs">Not enough data</div>
 
-  const max = Math.max(...data)
-  const min = Math.min(...data)
+  const max = 100 // fixed 0–100 scale, so small changes are not exaggerated
+  const min = 0
   const range = max - min || 1
   const pts = data.map((v, i) => {
     const x = (i / (data.length - 1)) * width
@@ -60,9 +62,17 @@ export default function Analytics() {
   const [data,    setData]    = useState(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    api.get('/analytics').then(r => setData(r.data)).catch(() => {}).finally(() => setLoading(false))
-  }, [])
+  const [error, setError] = useState('')
+
+  const load = () => {
+    setLoading(true)
+    setError('')
+    api.get('/analytics', { params: { tzOffset: new Date().getTimezoneOffset() } })
+      .then(r => setData(r.data))
+      .catch(err => setError(errorMessage(err, 'Could not load analytics')))
+      .finally(() => setLoading(false))
+  }
+  useEffect(load, [])
 
   if (loading) return (
     <div className="flex items-center justify-center h-64">
@@ -70,7 +80,7 @@ export default function Analytics() {
     </div>
   )
 
-  if (!data) return <div className="text-muted text-center py-20">Could not load analytics</div>
+  if (error || !data) return <ErrorState message={error || 'Could not load analytics'} onRetry={load} />
 
   const { evaluations, progress, quizzes, notes, activity } = data
   const trendScores = (evaluations.trend || []).map(t => Math.round((t.accuracy_score + t.clarity_score + t.depth_score) / 3))
@@ -163,16 +173,16 @@ export default function Analytics() {
         <div className="space-y-4">
            <div className="glass-card p-6" data-mizu-perch="analytics-weekly">
            <h2 className="font-semibold text-white mb-4">Weekly Activity</h2>
-            {activity?.length > 0 ? (
+            {activity?.some(a => a.count > 0) ? (
               <div className="flex items-end gap-2 h-16">
                 {activity.slice(-7).map((a, i) => {
                   const max = Math.max(...activity.map(x => x.count))
                   const pct = (a.count / max) * 100
                   return (
                     <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <div className="w-full rounded-sm transition-all" title={`${a.count} evaluations`}
-                        style={{ height: `${Math.max(4, pct * 0.48)}px`, background: 'linear-gradient(135deg,#d13a97,#8b2fc9)', opacity: 0.7 + pct * 0.003 }}/>
-                      <span className="text-[9px] text-muted">{new Date(a.day).toLocaleDateString('en', { weekday: 'short' }).slice(0,1)}</span>
+                      <div className="w-full rounded-sm transition-all" title={`${a.count} activities`}
+                        style={{ height: `${a.count ? Math.max(4, pct * 0.48) : 1}px`, background: 'linear-gradient(135deg,#d13a97,#8b2fc9)', opacity: 0.7 + pct * 0.003 }}/>
+                      <span className="text-[9px] text-muted">{new Date(`${a.day}T00:00`).toLocaleDateString('en', { weekday: 'short' }).slice(0,1)}</span>
                     </div>
                   )
                 })}
@@ -188,7 +198,7 @@ export default function Analytics() {
               <div className="space-y-3">
                 <MiniBar label="Average Score" value={quizzes.avg_quiz_score} color="#f59e0b"/>
                 <MiniBar label="Best Score"    value={quizzes.best_quiz_score} color="#00c896"/>
-                <p className="text-xs text-muted mt-2">{quizzes.quizzes_taken} quiz{quizzes.quizzes_taken !== 1 ? 'zes' : ''} completed</p>
+                <p className="text-xs text-muted mt-2">{quizzes.quizzes_taken} quiz{quizzes.quizzes_taken !== 1 ? 'zes' : ''} taken · {quizzes.attempts} attempts · scores use your best try</p>
               </div>
             ) : (
               <p className="text-muted text-sm text-center py-2">No quizzes taken yet</p>
