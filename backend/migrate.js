@@ -36,10 +36,10 @@ const tables = [
 
 // Columns added to existing tables. Old rows keep NULL, meaning "not linked to a lecture".
 const columns = [
-  ['evaluations', 'lecture_id', 'INT NULL, ADD FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE SET NULL'],
+  ['evaluations', 'lecture_id', 'INT NULL', 'lectures'],
   ['evaluations', 'rubric_hash', 'CHAR(64) NULL'],
   ['evaluations', 'answer_hash', 'CHAR(64) NULL'],
-  ['chat_conversations', 'lecture_id', 'INT NULL, ADD FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE SET NULL'],
+  ['chat_conversations', 'lecture_id', 'INT NULL', 'lectures'],
 ];
 
 const checks = [
@@ -83,9 +83,14 @@ async function migrate(db) {
     await db.query('ALTER TABLE chatbot_history ADD CONSTRAINT fk_history_owner FOREIGN KEY (conversation_id, user_id) REFERENCES chat_conversations (id, user_id) ON DELETE CASCADE');
   }
   for (const sql of tables) await db.query(sql);
-  for (const [table, column, definition] of columns) {
+  for (const [table, column, definition, parent] of columns) {
     const [found] = await db.query(`SHOW COLUMNS FROM ${table} LIKE '${column}'`);
     if (!found.length) await db.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    // A separate statement: TiDB cannot add a column and its foreign key in one go
+    const [linked] = parent ? await db.query(
+      `SELECT 1 FROM information_schema.key_column_usage WHERE table_schema = DATABASE()
+       AND table_name = ? AND column_name = ? AND referenced_table_name = ?`, [table, column, parent]) : [[true]];
+    if (!linked.length) await db.query(`ALTER TABLE ${table} ADD FOREIGN KEY (${column}) REFERENCES ${parent}(id) ON DELETE SET NULL`);
   }
   await syncContent(db);
 }

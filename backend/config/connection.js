@@ -7,4 +7,6 @@ module.exports = {
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME     || 'reflectai',
   charset:  'utf8mb4',
+  // Cloud databases only accept encrypted connections. Leave DB_SSL empty for local MySQL.
+  ...(process.env.DB_SSL === 'true' && { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
 };

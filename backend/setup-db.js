@@ -9,14 +9,9 @@ const root = path.join(__dirname, '..', 'database');
 const name = process.env.DB_NAME || 'reflectai';
 
 (async () => {
-  const db = await mysql.createConnection({
-    host: process.env.DB_HOST || 'localhost',
-    port: process.env.DB_PORT || 3306,
-    user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '',
-    multipleStatements: true,
-    charset: 'utf8mb4',
-  });
+  // No database selected yet, because it may not exist
+  const { database, ...server } = require('./config/connection');
+  const db = await mysql.createConnection({ ...server, multipleStatements: true });
   try {
     // Seeds delete and re-insert lectures, so never run on a database that has data
     const [t] = await db.query('SELECT 1 FROM information_schema.tables WHERE table_schema = ?', [name]);
