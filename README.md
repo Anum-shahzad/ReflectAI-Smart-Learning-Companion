@@ -1,155 +1,142 @@
 <div align="center">
-  <img src="assets/reflectai-landing.webp" alt="ReflectAI landing page — Explain it in your own words. Find out if you actually get it." width="100%" />
+  <a href="https://reflectai-web.vercel.app">
+    <img src="assets/reflectai-landing.webp" alt="ReflectAI landing page" width="100%" />
+  </a>
 
   <h1>ReflectAI</h1>
-  <p><strong>Understand concepts. Explain them in your own words. Measure what you actually know.</strong></p>
+  <p><strong>Understand it. Explain it. Improve it.</strong></p>
+  <p>An AI-powered learning companion that helps students test their understanding by explaining concepts in their own words.</p>
   <p>
-    An AI-powered learning companion that evaluates conceptual understanding through written or spoken explanations, then helps learners practise, improve, and track their mastery.
+    <a href="https://reflectai-web.vercel.app">
+      <img src="https://img.shields.io/badge/Live%20Demo-Try%20ReflectAI-C2359F?style=for-the-badge&logo=vercel&logoColor=white" alt="Try ReflectAI" />
+    </a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18" />
     <img src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white" alt="Node.js 20 or later" />
     <img src="https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white" alt="Express 4" />
-    <img src="https://img.shields.io/badge/MySQL-Compatible-4479A1?logo=mysql&logoColor=white" alt="MySQL compatible" />
+    <img src="https://img.shields.io/badge/Database-MySQL%20Compatible-4479A1?logo=mysql&logoColor=white" alt="MySQL compatible database" />
     <img src="https://img.shields.io/badge/AI-Groq%20API-F55036" alt="Groq API" />
   </p>
 </div>
 
 ---
 
-## About the project
+## About ReflectAI
 
-ReflectAI is a learning platform built around a simple idea: **recognising an answer is not the same as understanding a concept.** Instead of relying only on multiple-choice questions, it asks learners to explain what they know in their own words and evaluates the substance of that explanation.
+Reading a topic or recognising the correct answer does not always mean you understand it.
 
-A learner can choose a topic or a lecture, submit a typed explanation or use the microphone, and receive feedback on **accuracy, clarity, and depth**. For lecture-based evaluations, ReflectAI uses learning objectives as a reference rubric, identifies missing or incorrect concepts, and gives evidence-based feedback tied to the learner's response.
+**ReflectAI helps learners find out what they actually understand.** Instead of relying only on multiple-choice questions, it asks students to explain concepts in their own words. AI then evaluates their explanations and gives feedback on accuracy, clarity, and depth.
 
-The platform also brings learning content, practice activities, an AI study companion named **Mizu**, saved notes, and progress analytics into one workspace.
+Students can learn from lectures, practise with exercises and quizzes, ask questions using **Mizu** (the AI study companion), save notes, and follow their learning progress in one place.
 
-## Key features
+## Features
 
 ### Explain and evaluate
-- Submit a concept explanation as text or use speech recognition to dictate it.
-- Receive separate scores for accuracy, clarity, and depth.
-- Review detailed feedback, missing concepts, misconceptions, and revision guidance.
-- Evaluate against lecture-specific learning objectives when a lecture is selected.
-- Compare your response with reference explanations after submitting.
-- Repeated submissions against the same lecture rubric and answer are recognised to avoid treating an identical response as new evidence.
+- Explain a concept through text or speech input.
+- Get separate scores for accuracy, clarity, and depth.
+- See feedback on missing concepts, mistakes, and misconceptions.
+- Evaluate lecture explanations using lecture-specific learning objectives.
+- Review reference explanations and previous submissions.
 
 ### Learn and practise
-- Browse a structured library of programming and computer-science learning paths.
-- Search lectures and filter learning content.
-- Read lecture material and mark lectures as complete.
-- Bookmark lectures for later.
-- Take lecture quizzes and submit answers for scoring.
-- Work through practice exercises in multiple formats: multiple choice, output prediction, debugging, coding, and scenario-based questions.
-- Receive hints after incorrect attempts and reveal a solution when needed.
+- Explore programming and computer-science learning paths.
+- Read lectures, bookmark content, and track completed lessons.
+- Take quizzes and receive scores.
+- Practise with multiple-choice, coding, debugging, output-prediction, and scenario-based exercises.
+- Get hints and view solutions when needed.
 - Run coding exercise tests in the browser.
 
-### Mizu — AI learning companion
-- Ask questions about computer-science topics and lecture material.
-- Get help with code, concepts, and evaluation feedback.
-- Use lecture, exercise, and learning context to make assistance more relevant.
+### Mizu: your AI study companion
+- Ask questions about concepts, code, and lecture material.
+- Get help based on your learning context.
 - Keep conversations organised and revisit previous chats.
-- See Mizu's lightweight in-app reactions while studying.
 
 ### Notes and progress
-- Generate AI-assisted study notes for a topic.
-- Save, revisit, and delete generated notes.
-- Review evaluation history and individual submissions.
-- Explore progress analytics, including evaluation scores, score trends, frequently evaluated topics, and recent study activity.
-- View learning mastery, weak areas, and recommended next steps based on recorded learning evidence.
+- Generate and save AI-assisted study notes.
+- Review past evaluations and submissions.
+- Track scores, learning activity, and progress over time.
+- Identify weak areas and see recommended next steps.
 
-### Accounts and application experience
-- Register, sign in, update the profile name, and sign out.
-- Use protected dashboard routes and session-based authentication.
-- Navigate directly to a selected dashboard tab, course, or lecture through URL parameters.
-- Use a responsive dashboard and a dedicated landing page.
+## How it works
 
-## How ReflectAI works
+1. **Choose a topic or lecture** you want to understand.
+2. **Explain it in your own words** by typing or using speech input.
+3. **Get your evaluation** with scores and personalised feedback.
+4. **Work on weak areas** with Mizu, notes, and practice exercises.
+5. **Track your improvement** through your learning history and progress dashboard.
 
-1. **Choose a topic or lecture.** Start with a concept you want to understand or select material from the learning library.
-2. **Explain it yourself.** Write your explanation or dictate it using the microphone.
-3. **Get evaluated.** ReflectAI analyses the explanation and returns scores with feedback. When a lecture is selected, the evaluation is grounded in its learning objectives.
-4. **Strengthen weak areas.** Review missing concepts, ask Mizu for help, and complete relevant practice exercises.
-5. **Track your progress.** Your evaluations, practice attempts, quiz results, and learning activity contribute to your history and progress views.
+## Tech stack
 
-## Technology stack
-
-| Area | Technologies |
+| Part | Technologies |
 |---|---|
 | Frontend | React 18, Vite, React Router, Tailwind CSS |
-| UI and content rendering | Custom React components, React Markdown, remark-gfm |
 | Backend | Node.js, Express 4 |
 | Database | MySQL-compatible database, MySQL2 |
-| AI integration | Groq SDK; configurable Groq chat-completion model |
-| Authentication | JSON Web Tokens, HTTP-only cookies, bcrypt |
-| Validation and security | Zod, Helmet, CORS restrictions, rate limiting |
+| AI | Groq API |
+| Authentication | JWT, HTTP-only cookies, bcrypt |
+| Validation and security | Zod, Helmet, CORS, rate limiting |
 | Testing | Vitest, Testing Library, Node.js test runner |
-| CI | GitHub Actions with frontend and backend test jobs |
+| Deployment | Vercel, TiDB Cloud Starter |
 
 ## Project structure
 
 ```text
 ReflectAI/
 ├── assets/
-│   └── reflectai-landing.webp       # README landing-page image
+│   └── reflectai-landing.webp
 ├── backend/
-│   ├── config/                      # Database, session, and AI model configuration
-│   ├── content/                     # Authored Python and JavaScript objectives/exercises
-│   ├── lib/                         # AI parsing, prompts, grading, mastery, and utilities
-│   ├── middleware/                  # Authentication, validation, and rate limits
-│   ├── repositories/                # Database access layer
-│   ├── routes/                      # Express API routes
-│   ├── services/                    # Application and learning logic
-│   ├── test/                        # Backend tests
-│   ├── setup-db.js                  # Fresh database setup and content seeding
-│   ├── migrate.js                   # Existing database migrations
-│   └── server.js                    # Backend entry point
+│   ├── config/
+│   ├── content/
+│   ├── lib/
+│   ├── middleware/
+│   ├── repositories/
+│   ├── routes/
+│   ├── services/
+│   ├── test/
+│   ├── setup-db.js
+│   ├── migrate.js
+│   └── server.js
 ├── database/
-│   ├── schema.sql                   # Core relational schema
-│   ├── quizzes.sql                  # Quiz seed data
-│   └── ...                          # Lecture content seed files
+│   ├── schema.sql
+│   ├── quizzes.sql
+│   └── ...
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                     # Axios API client
-│   │   ├── assets/                  # Landing-page product visuals and icons
-│   │   ├── components/              # Learning, evaluation, Mizu, and dashboard UI
-│   │   ├── context/                 # Authentication context
-│   │   ├── hooks/                   # Reusable React hooks
-│   │   ├── pages/                   # Landing, login, register, and dashboard pages
-│   │   └── test/                    # Frontend tests
-│   └── ...                          # Vite and Tailwind configuration
+│   │   ├── api/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   └── test/
+│   └── vercel.json
 ├── .env.example
-└── .github/workflows/ci.yml         # GitHub Actions workflow
+└── .github/
+    └── workflows/
+        └── ci.yml
 ```
 
-## Getting started
+## Run locally
 
-### Prerequisites
-
-Install the following before running the project:
-
-- Node.js **20.19 or later** (the repository's `.nvmrc` specifies Node 22).
-- npm.
-- MySQL or a compatible MariaDB server.
-- A Groq API key for AI-powered evaluation, notes, and Mizu features.
+### Requirements
+- Node.js 20.19 or later (Node 22 is specified in `.nvmrc`).
+- npm
+- MySQL or a compatible MariaDB database.
+- A Groq API key.
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/Anum-shahzad/ReflectAI-Smart-Learning-Companion.git
-cd ReflectAI
+cd ReflectAI-Smart-Learning-Companion
 ```
 
-### 2. Configure environment variables
+### 2. Set up environment variables
 
-Create a `.env` file inside the `backend/` directory using the root `.env.example` as a reference:
+Create `backend/.env` using the root `.env.example` file as a guide.
 
-```bash
-cp .env.example backend/.env
-```
-
-Set the database credentials, a strong JWT secret, and your Groq API key:
+Add your database details and API credentials:
 
 ```env
 DB_HOST=localhost
@@ -168,138 +155,131 @@ TRUST_PROXY=
 CLIENT_URL=http://localhost:5173
 ```
 
-`GROQ_MODEL` is optional. The backend has a default model configured in `backend/config/model.js`; set `GROQ_MODEL` if you want to override it with a model available to your Groq account.
-
-For local development, the frontend uses Vite's `/api` proxy to reach `http://localhost:5001`. If you deploy the frontend and backend separately, configure the frontend API URL (`VITE_API_URL`) and backend `CLIENT_URL` for your deployment origins, and configure secure cookie settings for your hosting environment.
+`GROQ_MODEL` is optional. The backend uses a default model if you do not set one. For a cloud database that requires TLS, set `DB_SSL=true`.
 
 ### 3. Install dependencies
 
-Open a terminal in the project root and install backend dependencies:
+Open a terminal in the project root:
 
 ```bash
 cd backend
 npm install
 ```
 
-In a second terminal, install frontend dependencies:
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
 ```
 
-### 4. Create and seed the database
+### 4. Set up the database
 
-Make sure your database server is running and the configured database user can create databases and tables. From the backend directory, run:
+Make sure your database server is running. From the `backend` directory, run:
 
 ```bash
 npm run db:setup
 ```
 
-This creates a fresh database, loads the core schema and lecture seed files, loads quiz data, runs migrations, and synchronises authored learning objectives and exercises.
+This creates the database, imports the schema and learning content, and applies the required setup.
 
-> **Important:** `npm run db:setup` is intended for a new, empty database. It refuses to run if the configured database already contains tables. For an existing ReflectAI database, use `npm run db:migrate` instead.
+> **Note:** `db:setup` is for a new, empty database. If you already have a ReflectAI database, use `npm run db:migrate` instead.
 
 ### 5. Start the backend
 
-From `backend/`:
+From the `backend` directory:
 
 ```bash
 npm run dev
 ```
 
-The API runs at `http://localhost:5001`. Check `http://localhost:5001/api/health` to confirm that the server is responding.
+The API runs at `http://localhost:5001`. You can check that it is running at `http://localhost:5001/api/health`.
 
 ### 6. Start the frontend
 
-From `frontend/` in the second terminal:
+From the `frontend` directory, run:
 
 ```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite (normally `http://localhost:5173`). Register an account to access the dashboard.
+Open the local URL shown in the terminal, usually `http://localhost:5173`.
 
-## Available scripts
+## Useful commands
 
-### Backend (`backend/`)
+### Backend
 
-| Command | Description |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Start the API with Node's watch mode. |
-| `npm start` | Start the API normally. |
-| `npm run db:setup` | Create a fresh database and load schema and seed content. |
-| `npm run db:migrate` | Apply database migrations and synchronise authored learning content. |
-| `npm test` | Run the complete backend test suite. |
-| `npm run test:unit` | Run the selected AI, analytics, learning, and content unit tests. |
-| `npm run generate:practice` | Run the practice-generation script. |
-| `npm run check:grading` | Run the grading-check script. |
+| `npm run dev` | Starts the backend in development mode |
+| `npm start` | Starts the backend normally |
+| `npm run db:setup` | Sets up a fresh database |
+| `npm run db:migrate` | Applies database migrations |
+| `npm test` | Runs backend tests |
+| `npm run test:unit` | Runs selected unit tests |
+| `npm run generate:practice` | Runs the practice-generation script |
+| `npm run check:grading` | Runs the grading-check script |
 
-### Frontend (`frontend/`)
+### Frontend
 
-| Command | Description |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Start the Vite development server. |
-| `npm run build` | Build the production frontend bundle. |
-| `npm run preview` | Preview the production build locally. |
-| `npm test` | Run the frontend Vitest suite. |
+| `npm run dev` | Starts the frontend locally |
+| `npm run build` | Creates a production build |
+| `npm run preview` | Previews the production build |
+| `npm test` | Runs frontend tests |
 
-## API overview
+## Deployment
 
-All application endpoints are served under `/api`.
+The live project is deployed using:
 
-| Route group | Main capabilities |
-|---|---|
-| `/api/auth` | Registration, login, logout, current user, and profile update |
-| `/api/evaluate` | Submit explanations, view evaluation history/details, and retrieve lecture rubrics |
-| `/api/notes` | Generate, save, list, retrieve, and delete notes |
-| `/api/chat` | Send messages, manage conversations, and retrieve chat history |
-| `/api/mizu` | Request Mizu reactions |
-| `/api/paths` | Browse learning paths, search lectures, bookmark/complete lectures, and take quizzes |
-| `/api/learning` | Retrieve learning overview, generate/list exercises, submit attempts, and reveal solutions |
-| `/api/analytics` | Retrieve learning and evaluation analytics |
-| `/api/health` | Health check |
+- **Frontend:** Vercel
+- **Backend:** Vercel Functions
+- **Database:** TiDB Cloud Starter
+- **AI integration:** Groq API
 
-Protected routes require a valid authenticated session. Request bodies and parameters are validated on the backend.
+The frontend and backend are deployed as separate Vercel projects from the same repository. The backend requires the database credentials, `JWT_SECRET`, `GROQ_API_KEY`, `NODE_ENV=production`, `TRUST_PROXY=1`, and the frontend URL in `CLIENT_URL`.
 
-## Testing and continuous integration
+To deploy your own instance, create and configure the database first, run the database setup, deploy the backend, and then configure the frontend to use the backend API. Keep `VITE_API_URL` unset for the current same-domain cookie setup.
 
-The repository includes tests for AI response parsing, analytics date handling, learning mastery and recommendations, exercise grading, content validation, API authentication and ownership, evaluation workflows, quizzes, and frontend components.
+## Testing
 
-GitHub Actions runs backend tests against a MariaDB service and runs frontend tests and a production build on pushes and pull requests.
+ReflectAI includes frontend and backend tests for authentication, evaluation, learning features, analytics, exercise grading, content, and UI components.
 
-Run the suites locally:
+Run the tests from their respective folders:
 
 ```bash
-# Terminal 1
+# Backend
 cd backend
 npm test
 
-# Terminal 2
+# Frontend
 cd frontend
 npm test
 npm run build
 ```
 
-## Security notes
+GitHub Actions also runs backend tests, frontend tests, and a production build when changes are pushed or pull requests are opened.
 
-- Passwords are hashed with bcrypt.
-- Authentication uses signed JWTs stored in HTTP-only cookies.
-- Session revocation is supported through a token-version check.
-- Helmet applies security-related HTTP headers.
-- CORS and request-origin checks restrict cross-origin requests.
-- Authentication and AI endpoints use rate limiting.
-- Request data is validated before reaching application services.
-- Database queries use parameterised statements through the repository layer.
-- AI provider errors are handled by the backend rather than exposing provider details to the client.
+## Security
 
-Before deployment, use a strong JWT secret, keep API keys out of source control, configure HTTPS and secure cookie settings, and set the correct frontend/backend origins.
+ReflectAI includes:
+- Password hashing with bcrypt.
+- JWT authentication stored in HTTP-only cookies.
+- Session revocation support.
+- Security headers through Helmet.
+- CORS and request-origin checks.
+- Rate limiting for authentication and AI endpoints.
+- Backend validation for request data.
+- Parameterised database queries.
 
-## Project ownership
+Keep API keys and database credentials in environment variables. Do not commit your `.env` file.
 
-**ReflectAI is an original project designed and developed by Anum Shahzad.**
+## Project creator
 
-Built to make learning more reflective, measurable, and focused on genuine conceptual understanding.
+**Designed and developed independently by Anum Shahzad.**
+
+ReflectAI was built to make learning more active, reflective, and focused on real understanding.
 
 ---
 
